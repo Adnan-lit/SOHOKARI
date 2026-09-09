@@ -1,16 +1,18 @@
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Colors } from '@theme/colors';
-import EmptyState from '@components/common/EmptyState';
 
+/**
+ * Expo web: native maps are unavailable. Prefer Sohokari_Web for map UX.
+ */
 export default function NearbyMapScreen() {
   return (
     <View style={styles.container}>
-      <EmptyState
-        icon="map-outline"
-        title="Map Unavailable on Web"
-        description="The interactive map is only available on our iOS and Android mobile apps."
-      />
+      <Text style={styles.title}>Map unavailable on Expo web</Text>
+      <Text style={styles.sub}>
+        Use the Sohokari Web app for nearby map search, or open this screen on iOS/Android.
+      </Text>
+      <ActivityIndicator color={Colors.primary} style={{ marginTop: 16 }} />
     </View>
   );
 }
@@ -18,8 +20,11 @@ export default function NearbyMapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: Colors.background,
   },
+  title: { fontSize: 18, fontWeight: '700', color: Colors.text },
+  sub: { marginTop: 8, textAlign: 'center', color: Colors.textMuted, lineHeight: 20 },
 });

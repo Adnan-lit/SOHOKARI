@@ -1,0 +1,17 @@
+# Built output — regenerate via `npm run build` / `prepare` on install
+dist/
+
+# Dependencies
+node_modules/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs / OS
+*.log
+.DS_Store
+
+# Local env (if fetch scripts ever need secrets)
+.env
+.env.*
+!.env.example

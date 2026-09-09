@@ -1,9 +1,10 @@
 import type { ComponentProps } from "react";
 import React, { useEffect } from 'react';
 import {
-  View, Text, StyleSheet, FlatList,
+  View, Text, StyleSheet,
   TouchableOpacity, RefreshControl, ActivityIndicator,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs        from 'dayjs';
@@ -118,7 +119,7 @@ export default function NotificationsScreen() {
           />
         </View>
       )}
-      <FlatList
+      <FlashList
         data={notifications}
         keyExtractor={item => item.id}
         renderItem={renderItem}

@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
   TextInput, ActivityIndicator,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery }      from '@tanstack/react-query';
 import { Ionicons }      from '@expo/vector-icons';
@@ -167,7 +168,7 @@ export default function SearchScreen() {
       {isFetching && !data ? (
         <View style={styles.center}><ActivityIndicator size="large" color={Colors.primary} /></View>
       ) : (
-        <FlatList
+        <FlashList
           data={data ?? []}
           keyExtractor={(item: ProviderSummaryResponse) => item.providerId}
           renderItem={({ item }: { item: ProviderSummaryResponse }) => (

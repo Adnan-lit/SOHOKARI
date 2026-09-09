@@ -1,0 +1,414 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Sohokari API",
+    "version": "1.0.0",
+    "description": "Committed OpenAPI snapshot for codegen. Regenerate from /v3/api-docs when the backend is available."
+  },
+  "servers": [{ "url": "/api/v1" }],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/ApiResponse" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": { "$ref": "#/components/schemas/AuthResponse" }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": { "200": { "description": "OK" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ServiceCategory": {
+        "type": "string",
+        "enum": [
+          "ELECTRICIAN",
+          "PLUMBER",
+          "CLEANER",
+          "BUA",
+          "AC_CLEANER",
+          "REPAIRMAN",
+          "TECHNICIAN",
+          "OTHER"
+        ]
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "REQUESTED",
+          "ACCEPTED",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "REVIEWED",
+          "REJECTED",
+          "CANCELLED"
+        ]
+      },
+      "UserRole": {
+        "type": "string",
+        "enum": ["CUSTOMER", "PROVIDER", "ADMIN"]
+      },
+      "VerificationStatus": {
+        "type": "string",
+        "enum": ["UNVERIFIED", "PENDING_REVIEW", "APPROVED", "REJECTED"]
+      },
+      "PaymentMethod": {
+        "type": "string",
+        "enum": ["CASH", "BKASH", "NAGAD", "ROCKET"]
+      },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": ["PENDING", "CONFIRMED", "DISPUTED"]
+      },
+      "MessageType": {
+        "type": "string",
+        "enum": ["TEXT", "IMAGE", "LOCATION"]
+      },
+      "ApiResponse": {
+        "type": "object",
+        "required": ["success", "message"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "data": {}
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      },
+      "RegisterCustomerRequest": {
+        "type": "object",
+        "required": ["name", "email", "phone", "password"],
+        "properties": {
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      },
+      "RegisterProviderRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "phone",
+          "password",
+          "nid",
+          "tradeLicense",
+          "serviceCategory",
+          "latitude",
+          "longitude"
+        ],
+        "properties": {
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "password": { "type": "string" },
+          "nid": { "type": "string" },
+          "tradeLicense": { "type": "string" },
+          "serviceCategory": { "$ref": "#/components/schemas/ServiceCategory" },
+          "latitude": { "type": "number" },
+          "longitude": { "type": "number" }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "userId",
+          "name",
+          "role",
+          "email"
+        ],
+        "properties": {
+          "accessToken": { "type": "string" },
+          "refreshToken": { "type": "string" },
+          "userId": { "type": "string" },
+          "name": { "type": "string" },
+          "role": { "$ref": "#/components/schemas/UserRole" },
+          "email": { "type": "string" },
+          "profilePhoto": { "type": "string" }
+        }
+      },
+      "BookingResponse": {
+        "type": "object",
+        "properties": {
+          "bookingId": { "type": "string" },
+          "customerId": { "type": "string" },
+          "customerName": { "type": "string" },
+          "providerId": { "type": "string" },
+          "providerName": { "type": "string" },
+          "providerPhoto": { "type": "string" },
+          "serviceCategory": { "type": "string" },
+          "scheduledDate": { "type": "string" },
+          "scheduledTime": { "type": "string" },
+          "notes": { "type": "string" },
+          "address": { "type": "string" },
+          "isUrgent": { "type": "boolean" },
+          "status": { "$ref": "#/components/schemas/BookingStatus" },
+          "cancellationReason": { "type": "string" },
+          "rejectionReason": { "type": "string" },
+          "requestedAt": { "type": "string" },
+          "respondedAt": { "type": "string" },
+          "completedAt": { "type": "string" },
+          "createdAt": { "type": "string" }
+        }
+      },
+      "CreateBookingRequest": {
+        "type": "object",
+        "required": [
+          "providerId",
+          "serviceCategory",
+          "scheduledDate",
+          "scheduledTime",
+          "address"
+        ],
+        "properties": {
+          "providerId": { "type": "string" },
+          "serviceCategory": { "type": "string" },
+          "scheduledDate": { "type": "string" },
+          "scheduledTime": { "type": "string" },
+          "notes": { "type": "string" },
+          "address": { "type": "string" },
+          "isUrgent": { "type": "boolean" }
+        }
+      },
+      "ProviderProfileResponse": {
+        "type": "object",
+        "properties": {
+          "userId": { "type": "string" },
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "profilePhoto": { "type": "string" },
+          "providerId": { "type": "string" },
+          "serviceCategory": { "$ref": "#/components/schemas/ServiceCategory" },
+          "skills": { "type": "array", "items": { "type": "string" } },
+          "portfolio": { "type": "array", "items": { "type": "string" } },
+          "bio": { "type": "string" },
+          "hourlyRate": { "type": "number" },
+          "serviceArea": { "type": "string" },
+          "latitude": { "type": "number" },
+          "longitude": { "type": "number" },
+          "averageRating": { "type": "number" },
+          "reputationScore": { "type": "number" },
+          "totalCompletedBookings": { "type": "integer" },
+          "totalReviews": { "type": "integer" },
+          "isAvailable": { "type": "boolean" },
+          "nidVerified": { "type": "boolean" },
+          "nidImage": { "type": "string" },
+          "tradeLicenseVerified": { "type": "boolean" },
+          "tradeLicenseImage": { "type": "string" },
+          "verificationStatus": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "badges": { "type": "array", "items": { "type": "string" } },
+          "memberSince": { "type": "string" },
+          "acceptedPaymentMethods": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PaymentMethod" }
+          },
+          "paymentMobileNumber": { "type": "string" }
+        }
+      },
+      "ProviderSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "providerId": { "type": "string" },
+          "userId": { "type": "string" },
+          "name": { "type": "string" },
+          "profilePhoto": { "type": "string" },
+          "serviceCategory": { "$ref": "#/components/schemas/ServiceCategory" },
+          "skills": { "type": "array", "items": { "type": "string" } },
+          "portfolio": { "type": "array", "items": { "type": "string" } },
+          "hourlyRate": { "type": "number" },
+          "averageRating": { "type": "number" },
+          "reputationScore": { "type": "number" },
+          "totalCompletedBookings": { "type": "integer" },
+          "isAvailable": { "type": "boolean" },
+          "badges": { "type": "array", "items": { "type": "string" } },
+          "serviceArea": { "type": "string" },
+          "distanceKm": { "type": "number" },
+          "latitude": { "type": "number" },
+          "longitude": { "type": "number" }
+        }
+      },
+      "PaymentResponse": {
+        "type": "object",
+        "properties": {
+          "paymentId": { "type": "string" },
+          "bookingId": { "type": "string" },
+          "customerId": { "type": "string" },
+          "customerName": { "type": "string" },
+          "providerId": { "type": "string" },
+          "providerName": { "type": "string" },
+          "amount": { "type": "number" },
+          "paymentMethod": { "$ref": "#/components/schemas/PaymentMethod" },
+          "paymentStatus": { "$ref": "#/components/schemas/PaymentStatus" },
+          "providerPaymentNumber": { "type": "string" },
+          "serviceCategory": { "type": "string" },
+          "address": { "type": "string" },
+          "scheduledDate": { "type": "string" },
+          "confirmedAt": { "type": "string" },
+          "createdAt": { "type": "string" }
+        }
+      },
+      "ReviewResponse": {
+        "type": "object",
+        "properties": {
+          "reviewId": { "type": "string" },
+          "bookingId": { "type": "string" },
+          "customerId": { "type": "string" },
+          "customerName": { "type": "string" },
+          "customerPhoto": { "type": "string" },
+          "providerId": { "type": "string" },
+          "serviceQuality": { "type": "number" },
+          "communication": { "type": "number" },
+          "timeliness": { "type": "number" },
+          "professionalBehavior": { "type": "number" },
+          "overallSatisfaction": { "type": "number" },
+          "averageRating": { "type": "number" },
+          "reviewText": { "type": "string" },
+          "createdAt": { "type": "string" }
+        }
+      },
+      "ChatMessageResponse": {
+        "type": "object",
+        "properties": {
+          "messageId": { "type": "string" },
+          "bookingId": { "type": "string" },
+          "senderId": { "type": "string" },
+          "senderName": { "type": "string" },
+          "receiverId": { "type": "string" },
+          "content": { "type": "string" },
+          "messageType": { "$ref": "#/components/schemas/MessageType" },
+          "sentAt": { "type": "string" },
+          "read": { "type": "boolean" }
+        }
+      },
+      "ConversationResponse": {
+        "type": "object",
+        "properties": {
+          "bookingId": { "type": "string" },
+          "otherUserId": { "type": "string" },
+          "otherUserName": { "type": "string" },
+          "otherUserPhoto": { "type": "string" },
+          "lastMessage": { "type": "string" },
+          "lastMessageAt": { "type": "string" },
+          "unreadCount": { "type": "integer" }
+        }
+      },
+      "RecommendationResponse": {
+        "type": "object",
+        "properties": {
+          "providerId": { "type": "string" },
+          "name": { "type": "string" },
+          "profilePhoto": { "type": "string" },
+          "serviceCategory": { "$ref": "#/components/schemas/ServiceCategory" },
+          "skills": { "type": "array", "items": { "type": "string" } },
+          "hourlyRate": { "type": "number" },
+          "averageRating": { "type": "number" },
+          "reputationScore": { "type": "number" },
+          "isAvailable": { "type": "boolean" },
+          "badges": { "type": "array", "items": { "type": "string" } },
+          "distanceKm": { "type": "number" },
+          "recommendationScore": { "type": "number" }
+        }
+      },
+      "AiChatResponse": {
+        "type": "object",
+        "properties": {
+          "sessionId": { "type": "string" },
+          "reply": { "type": "string" },
+          "detectedIntent": { "type": "string" },
+          "suggestedProviders": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/RecommendationResponse" }
+          },
+          "totalProviderFound": { "type": "integer" }
+        }
+      },
+      "EarningsResponse": {
+        "type": "object",
+        "properties": {
+          "totalEarnings": { "type": "number" },
+          "recentEarnings": { "type": "number" },
+          "totalCompleted": { "type": "integer" },
+          "hourlyRate": { "type": "number" }
+        }
+      },
+      "ActivitySummaryResponse": {
+        "type": "object",
+        "properties": {
+          "totalBookings": { "type": "integer" },
+          "completedBookings": { "type": "integer" },
+          "cancelledBookings": { "type": "integer" },
+          "pendingBookings": { "type": "integer" },
+          "reviewsGiven": { "type": "integer" },
+          "reviewsReceived": { "type": "integer" },
+          "averageRating": { "type": "number" }
+        }
+      },
+      "ReputationResponse": {
+        "type": "object",
+        "properties": {
+          "providerId": { "type": "string" },
+          "reputationScore": { "type": "number" },
+          "averageRating": { "type": "number" },
+          "completionRate": { "type": "number" },
+          "responseRate": { "type": "number" },
+          "totalReviews": { "type": "integer" },
+          "totalCompleted": { "type": "integer" },
+          "totalBookings": { "type": "integer" },
+          "badges": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "UserProfileResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "profilePhoto": { "type": "string" }
+        }
+      }
+    }
+  }
+}

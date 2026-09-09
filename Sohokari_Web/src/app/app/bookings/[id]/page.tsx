@@ -1,0 +1,213 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { bookingsApi } from "@/api/bookings";
+import { reviewsApi } from "@/api/reviews";
+import { paymentsApi, type PaymentMethod } from "@/api/payments";
+import { StatusBadge } from "@/components/StatusBadge";
+import { useAuthStore } from "@/store/authStore";
+import { useI18n } from "@/store/i18n";
+
+export default function BookingDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { role } = useAuthStore();
+  const { t } = useI18n();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const [reviewText, setReviewText] = useState("");
+  const [rating, setRating] = useState(5);
+  const [amount, setAmount] = useState("500");
+  const [method, setMethod] = useState<PaymentMethod>("CASH");
+
+  const booking = useQuery({
+    queryKey: ["booking", id],
+    queryFn: () => bookingsApi.getById(id),
+    enabled: !!id,
+  });
+
+  const reviewExists = useQuery({
+    queryKey: ["review-exists", id],
+    queryFn: () => reviewsApi.checkExists(id),
+    enabled: !!id && booking.data?.status === "COMPLETED",
+  });
+
+  const payment = useQuery({
+    queryKey: ["payment", id],
+    queryFn: () => paymentsApi.getByBooking(id),
+    enabled: !!id,
+    retry: false,
+  });
+
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["booking", id] });
+    void qc.invalidateQueries({ queryKey: ["my-bookings"] });
+  };
+
+  const cancel = useMutation({
+    mutationFn: () => bookingsApi.cancel(id, ""),
+    onSuccess: refresh,
+  });
+
+  const createReview = useMutation({
+    mutationFn: () =>
+      reviewsApi.create({
+        bookingId: id,
+        serviceQuality: rating,
+        communication: rating,
+        timeliness: rating,
+        professionalBehavior: rating,
+        overallSatisfaction: rating,
+        reviewText: reviewText || undefined,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["review-exists", id] });
+      refresh();
+    },
+  });
+
+  const createPayment = useMutation({
+    mutationFn: () =>
+      paymentsApi.create({
+        bookingId: id,
+        amount: Number(amount),
+        paymentMethod: method,
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["payment", id] }),
+  });
+
+  if (booking.isLoading) return <p>{t("common.loading")}</p>;
+  if (!booking.data) return <p className="text-rose-600">Booking not found</p>;
+
+  const b = booking.data;
+  const chatHref =
+    role === "CUSTOMER"
+      ? `/app/chat/${b.bookingId}`
+      : `/provider/chat/${b.bookingId}`;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold">
+              {role === "CUSTOMER" ? b.providerName : b.customerName}
+            </h1>
+            <p className="mt-1 text-slate-500">
+              {b.serviceCategory} · {b.scheduledDate} {b.scheduledTime}
+            </p>
+            <p className="mt-1 text-slate-500">{b.address}</p>
+            {b.notes && <p className="mt-2 text-sm text-slate-600">{b.notes}</p>}
+          </div>
+          <StatusBadge status={b.status} />
+        </div>
+
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link
+            href={chatHref}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+          >
+            Open chat
+          </Link>
+          {["REQUESTED", "ACCEPTED"].includes(b.status) && role === "CUSTOMER" && (
+            <button
+              type="button"
+              onClick={() => cancel.mutate()}
+              className="rounded-lg border border-rose-300 px-4 py-2 text-sm text-rose-600"
+            >
+              {t("bookings.cancelBooking")}
+            </button>
+          )}
+          {b.status === "COMPLETED" && (
+            <Link
+              href={`/app/bookings/${id}/invoice`}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+            >
+              {t("payment.title")}
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {b.status === "COMPLETED" && !reviewExists.data && role === "CUSTOMER" && (
+        <form
+          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            createReview.mutate();
+          }}
+        >
+          <h2 className="font-semibold">{t("bookings.leaveReview")}</h2>
+          <label className="mt-3 block text-sm">
+            Rating (1-5)
+            <input
+              type="number"
+              min={1}
+              max={5}
+              value={rating}
+              onChange={(e) => setRating(Number(e.target.value))}
+              className="mt-1 w-full rounded-lg border px-3 py-2"
+            />
+          </label>
+          <textarea
+            value={reviewText}
+            onChange={(e) => setReviewText(e.target.value)}
+            placeholder="Write a review"
+            className="mt-3 w-full rounded-lg border px-3 py-2"
+            rows={3}
+          />
+          <button
+            type="submit"
+            className="mt-3 rounded-lg bg-emerald-500 px-4 py-2 text-white"
+          >
+            Submit review
+          </button>
+        </form>
+      )}
+
+      {b.status === "COMPLETED" && !payment.data && role === "CUSTOMER" && (
+        <form
+          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            createPayment.mutate();
+          }}
+        >
+          <h2 className="font-semibold">Create payment</h2>
+          <input
+            type="number"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className="mt-3 w-full rounded-lg border px-3 py-2"
+          />
+          <select
+            value={method}
+            onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+            className="mt-3 w-full rounded-lg border px-3 py-2"
+          >
+            <option value="CASH">Cash</option>
+            <option value="BKASH">bKash</option>
+            <option value="NAGAD">Nagad</option>
+            <option value="ROCKET">Rocket</option>
+          </select>
+          <button type="submit" className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-white">
+            Create payment
+          </button>
+        </form>
+      )}
+
+      {cancel.isError && (
+        <p className="text-rose-600">{(cancel.error as Error).message}</p>
+      )}
+      <button
+        type="button"
+        onClick={() => router.back()}
+        className="text-sm text-slate-500 hover:underline"
+      >
+        Back
+      </button>
+    </div>
+  );
+}

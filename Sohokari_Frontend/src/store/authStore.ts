@@ -74,20 +74,34 @@ const clearMeta = async () => {
 
 const registerFcm = async () => {
   try {
-    if (Constants.appOwnership === 'expo') {
-      // Running in Expo Go — use Expo Push Token
-    }
     const Notifications = await import('expo-notifications').catch(() => null);
     if (!Notifications) return;
-    const { status } = await Notifications.requestPermissionsAsync();
-    if (status !== 'granted') return;
-    
-    // Get Expo push token instead of native device token
-    const tokenData = await Notifications.getExpoPushTokenAsync({
-      projectId: Constants.expoConfig?.extra?.eas?.projectId ?? '590e266c-f90d-478a-ae47-2d44db3351cc',
+
+    await Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
+      }),
     });
-    
-    if (tokenData && tokenData.data) {
+
+    const current = await Notifications.getPermissionsAsync();
+    let status = current.status;
+    if (status !== 'granted') {
+      const requested = await Notifications.requestPermissionsAsync();
+      status = requested.status;
+    }
+    if (status !== 'granted') return;
+
+    const projectId =
+      Constants.expoConfig?.extra?.eas?.projectId ??
+      Constants.easConfig?.projectId ??
+      '590e266c-f90d-478a-ae47-2d44db3351cc';
+
+    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
+    if (tokenData?.data) {
       await notificationsApi.registerFcmToken(tokenData.data);
     }
   } catch (_) {

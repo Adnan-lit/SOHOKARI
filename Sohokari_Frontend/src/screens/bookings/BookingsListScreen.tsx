@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, FlatList,
   TouchableOpacity, RefreshControl, ActivityIndicator,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useNavigation }       from '@react-navigation/native';
 import { useQuery }            from '@tanstack/react-query';
 import { Ionicons }            from '@expo/vector-icons';
@@ -10,7 +11,7 @@ import dayjs                   from 'dayjs';
 import { bookingsApi }         from '@api/bookings';
 import { useAuthStore }        from '@store/authStore';
 import { Colors }              from '@theme/colors';
-import { BOOKING_STATUSES, BookingStatus } from '@constants/config';
+import { BookingStatus } from '@constants/config';
 import StatusBadge             from '@components/common/StatusBadge';
 import type { RootNavProp }    from '@app-types/navigation.types';
 import type { BookingResponse } from '@api/bookings';
@@ -103,7 +104,7 @@ export default function BookingsListScreen() {
           <ActivityIndicator size="large" color={Colors.primary} />
         </View>
       ) : (
-        <FlatList
+        <FlashList
           data={bookings}
           keyExtractor={item => item.bookingId}
           renderItem={renderItem}

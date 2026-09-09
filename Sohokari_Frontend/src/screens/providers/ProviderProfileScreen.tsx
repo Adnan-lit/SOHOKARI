@@ -10,7 +10,7 @@ import {
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "react-native";
+import { Image } from "expo-image";
 import { providersApi } from "@api/providers";
 import { reviewsApi } from "@api/reviews";
 import type { ReviewResponse } from "@api/reviews";

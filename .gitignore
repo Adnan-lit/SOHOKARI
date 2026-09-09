@@ -1,0 +1,51 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.iml
+.cursor/
+.claude/
+
+# Logs & coverage
+*.log
+logs/
+coverage/
+.nyc_output/
+
+# Env secrets (keep *.example)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Dependencies & build artifacts (monorepo-wide safety net)
+node_modules/
+dist/
+build/
+out/
+target/
+.next/
+.turbo/
+.vercel/
+
+# Expo / mobile
+.expo/
+web-build/
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+
+# Agent / codegen / local tooling artifacts
+graphify-out/
+agent-transcripts/
+*.tsbuildinfo
+
+# Optional large / local QA artifacts
+maestro/screenshots/
+**/maestro-*/**
+screenshots/.tmp/

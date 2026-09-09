@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useNavigation, useFocusEffect }  from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons }       from '@expo/vector-icons';
@@ -94,7 +95,7 @@ export default function ChatListScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
+      <FlashList
         data={conversations}
         keyExtractor={item => item.bookingId}
         renderItem={renderItem}

@@ -1,35 +1,17 @@
-import type { BookingStatus, ServiceCategory } from '@constants/config';
+export type {
+  UserRole,
+  LoginRequest,
+  RegisterCustomerRequest,
+  RegisterProviderRequest,
+  BookingStatus,
+  ServiceCategory,
+} from "@sohokari/api-types";
 
-export type UserRole = 'CUSTOMER' | 'PROVIDER' | 'ADMIN';
-
-export type LoginRequest = {
-  email: string;
-  password: string;
-};
-
-export type RegisterCustomerRequest = {
-  name: string;
-  email: string;
-  phone: string;
-  password: string;
-};
-
-export type RegisterProviderRequest = {
-  name: string;
-  email: string;
-  phone: string;
-  password: string;
-  nid: string;
-  tradeLicense: string;
-  serviceCategory: ServiceCategory;
-  latitude: number;
-  longitude: number;
-};
-
+// Legacy shape aliases used by older screens (kept for compatibility)
 export type Provider = {
   _id: string;
   name: string;
-  serviceCategory: ServiceCategory;
+  serviceCategory: import("@sohokari/api-types").ServiceCategory;
   available: boolean;
   rating?: number;
   distance?: number;
@@ -51,8 +33,8 @@ export type Booking = {
   _id: string;
   providerId: string | Provider;
   customerId: string | Customer;
-  serviceCategory: ServiceCategory;
-  status: BookingStatus;
+  serviceCategory: import("@sohokari/api-types").ServiceCategory;
+  status: import("@sohokari/api-types").BookingStatus;
   scheduledDate: string;
   scheduledTime?: string;
   address: string;
@@ -80,20 +62,14 @@ export type ChatMessage = {
   senderId: string;
   receiverId: string;
   content: string;
-  messageType: 'TEXT' | 'IMAGE' | 'SYSTEM';
+  messageType: "TEXT" | "IMAGE" | "SYSTEM";
   createdAt: string;
 };
 
 export type Conversation = {
   bookingId: string;
-  participant?: {
-    _id?: string;
-    name?: string;
-  };
-  lastMessage?: {
-    content?: string;
-    createdAt?: string;
-  };
+  participant?: { _id?: string; name?: string };
+  lastMessage?: { content?: string; createdAt?: string };
   unreadCount: number;
 };
 

@@ -49,3 +49,5 @@ agent-transcripts/
 maestro/screenshots/
 **/maestro-*/**
 screenshots/.tmp/
+DEPLOY.md
+FUTURE_ROADMAP.md

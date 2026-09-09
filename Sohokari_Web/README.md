@@ -54,17 +54,14 @@ Keep it in `package-lock.json` after clean `npm ci`.
 
 ## Production deploy (Vercel)
 
-1. Import the monorepo; set **Root Directory** to `Sohokari_Web`.
-2. Build: `npm run build` (installs from `Sohokari_Web/package.json`; ensure `@sohokari/api-types` is available via `file:../packages/api-types` — include that folder in the Vercel project / use a monorepo install, or publish the package).
-3. Set env vars (Production):
-   - `NEXT_PUBLIC_APP_URL=https://your-domain.vercel.app`
-   - `NEXT_PUBLIC_API_BASE_URL=https://your-backend.example.com`
-   - `NEXT_PUBLIC_WS_URL=wss://your-backend.example.com/ws`
-   - `API_BASE_URL=https://your-backend.example.com` (same as API, server-only)
-4. Backend: set `app.cors.allowed-origins` (or `APP_CORS_ALLOWED_ORIGINS`) to the exact HTTPS web origin.
+Full copy-paste env list: **[../DEPLOY.md](../DEPLOY.md)** (backend `https://sohokari-backend.onrender.com`).
+
+1. Import the monorepo; set **Root Directory** to `Sohokari_Web` (repo root must still include `packages/api-types`).
+2. Install/build: default `npm install` + `npm run build`. `@sohokari/api-types` is a `file:` dependency; its `prepare` builds `dist/` (TypeScript is a **production** dependency of that package so Vercel’s install can run `tsc`). `prebuild` also rebuilds api-types before `next build`.
+3. Set env vars (Production + Preview) — see `DEPLOY.md` / `.env.example`.
+4. On Render, set `APP_CORS_ALLOWED_ORIGINS` to include your exact Vercel HTTPS origin.
 5. Cookies use `Secure` in production (`NODE_ENV=production`); host on HTTPS.
 6. Smoke: open `/api/health` — expect `web: ok` and backend UP.
-
 ### Production checklist
 - [ ] MongoDB URI / Atlas whitelist
 - [ ] JWT secret strength (backend)

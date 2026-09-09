@@ -42,6 +42,8 @@ npm run dev
 
 Auth uses same-origin BFF cookies (`sohokari_access` / `sohokari_refresh`). See `Sohokari_Web/README.md` for Vercel deploy, CORS, and smoke checklist.
 
+**Deploy env (Vercel + Render + Expo):** see [DEPLOY.md](./DEPLOY.md) — backend `https://sohokari-backend.onrender.com`.
+
 Health: `GET /api/health` on the web app proxies backend `/api/v1/health`.
 
 ### Backend

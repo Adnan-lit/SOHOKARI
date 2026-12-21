@@ -44,6 +44,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/register/customer").permitAll()
                         .requestMatchers("/api/v1/auth/register/provider").permitAll()
                         .requestMatchers("/api/v1/auth/refresh-token").permitAll()
+                        // Only an existing admin may create another one
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register/admin").hasRole("ADMIN")
                         .requestMatchers("/api/v1/services/search").permitAll()
                         .requestMatchers("/api/v1/providers/nearby").permitAll()
                         .requestMatchers("/api/v1/providers/search").permitAll()

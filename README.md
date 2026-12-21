@@ -42,7 +42,7 @@ Health: `GET /api/health` on the web app proxies backend `/api/v1/health`.
 ### Backend
 ```bash
 cd Sohokari_Backend
-# configure .env / MongoDB, then:
+cp .env.example .env   # then fill it in
 ./mvnw spring-boot:run
 # or: docker compose up
 ```

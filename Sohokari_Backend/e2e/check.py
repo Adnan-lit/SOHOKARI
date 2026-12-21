@@ -5,7 +5,7 @@ Runs the app on this computer against an empty MongoDB, with throwaway accounts:
     ./mvnw -DskipTests package
     python3 e2e/check.py
 
-Needs Java 21, Python 3.9+ and mongod. To use a MongoDB that's already running, as CI does,
+Needs Java 21, Python 3.9+, openssl and mongod. To use a MongoDB that's already running, as CI does,
 set E2E_MONGODB_URI. It must be empty and on this computer, because the check writes to it.
 """
 import base64
@@ -237,6 +237,21 @@ def tokens(customer):
           call("POST", path, headers={"Refresh-Token": old_refresh})[0] == 200)
 
 
+def env_file():
+    """Starts the app with its settings in a .env file, except a wrong JWT_SECRET that the environment corrects."""
+    key = subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"],
+                         capture_output=True, text=True, check=True).stdout
+    account = {"type": "service_account", "project_id": "check", "private_key_id": "1", "private_key": key,
+               "client_email": "check@check.iam.gserviceaccount.com", "client_id": "1",
+               "token_uri": "https://oauth2.googleapis.com/token"}
+    with open(f"{work}/.env", "w") as file:
+        file.write(f"# a comment\nMONGODB_URI={mongo_uri}\nOPENROUTER_API_KEY=none\nJWT_SECRET=too-short\n"
+                   f"FIREBASE_CREDENTIALS_JSON={json.dumps(account)}\n")
+    app, _ = start("env file", {"SERVER_PORT": str(PORT), "SERVER_ADDRESS": "127.0.0.1", "JWT_SECRET": JWT_SECRET})
+    check("settings can come from .env, and real environment variables win", is_up(app))
+    stop(app)
+
+
 def main():
     app = None
     try:
@@ -256,6 +271,9 @@ def main():
         check("the log says the admin settings were ignored", "An admin already exists" in open(log).read())
         check("no extra admin is created once one exists",
               call("POST", "/auth/login", {"email": "other@example.com", "password": OWNER_PASSWORD})[0] == 400)
+        stop(app)
+
+        env_file()
     finally:
         stop(app)
 

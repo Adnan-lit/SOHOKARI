@@ -20,7 +20,7 @@ docker compose up --build
 - `sohokari-app    | Started SohokariBackendApplication`
 - `sohokari-app    | Firebase initialized successfully`
 
-Note: The Firebase line appears only if you provide valid credentials. If you do not have Firebase credentials yet, set `APP_FIREBASE_ENABLED=false` in `docker-compose.yml` or provide `FIREBASE_CREDENTIALS_JSON`.
+Note: The Firebase line appears only if you provide valid credentials. If you do not have Firebase credentials yet, set `APP_FIREBASE_ENABLED=false` in `.env`.
 
 ## Test
 

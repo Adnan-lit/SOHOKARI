@@ -47,6 +47,8 @@ cd Sohokari_Backend
 # or: docker compose up
 ```
 
+Tests: `./mvnw test`. To check the packaged app end to end (needs `mongod`): `./mvnw -DskipTests package && python3 e2e/check.py`.
+
 Set `app.cors.allowed-origins` to include your web origin (default: `http://localhost:3000,http://127.0.0.1:3000`). For production, use the exact HTTPS web origin.
 
 ## Features

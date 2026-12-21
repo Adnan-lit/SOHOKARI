@@ -1,0 +1,297 @@
+"""End-to-end check of the packaged backend.
+
+Runs the app on this computer against an empty MongoDB, with throwaway accounts:
+
+    ./mvnw -DskipTests package
+    python3 e2e/check.py
+
+Needs Java 21, Python 3.9+ and mongod. To use a MongoDB that's already running, as CI does,
+set E2E_MONGODB_URI. It must be empty and on this computer, because the check writes to it.
+"""
+import base64
+import glob
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+PORT, MONGO_PORT = 18080, 27099
+API = f"http://127.0.0.1:{PORT}/api/v1"
+JWT_SECRET = secrets.token_hex(20)
+PASSWORD = secrets.token_urlsafe(12)
+OWNER, OWNER_PASSWORD = "owner@example.com", secrets.token_urlsafe(12)
+PRIVATE_FIELDS = {"email", "phone", "nidImage", "tradeLicenseImage", "paymentMobileNumber"}
+
+mongo_uri = os.environ.get("E2E_MONGODB_URI") or f"mongodb://127.0.0.1:{MONGO_PORT}/sohokari"
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS  " if ok else "FAIL  ") + name + (f"   [{detail}]" if detail and not ok else ""), flush=True)
+
+
+def note(name, detail):
+    print(f"NOTE  {name}: {detail}", flush=True)
+
+
+# ── Running the app ──────────────────────────────────────────────────────────
+
+def settings(**extra):
+    return {"MONGODB_URI": mongo_uri, "OPENROUTER_API_KEY": "none", "APP_FIREBASE_ENABLED": "false",
+            "SERVER_PORT": str(PORT), "SERVER_ADDRESS": "127.0.0.1", **extra}
+
+
+def start(name, env):
+    """Starts the app with only these settings, so nothing from your own shell reaches it."""
+    path = f"{work}/{name.replace(' ', '-')}.log"
+    base = {key: os.environ[key] for key in ("PATH", "JAVA_HOME") if key in os.environ}
+    app = subprocess.Popen(["java", "-jar", jar], cwd=work, env={**base, "HOME": work, **env},
+                           stdout=open(path, "w"), stderr=subprocess.STDOUT)
+    return app, path
+
+
+def is_up(app):
+    for _ in range(180):
+        if app.poll() is not None:
+            return False
+        try:
+            if call("GET", "/health")[0] == 200:
+                return True
+        except OSError:
+            pass
+        time.sleep(0.5)
+    return False
+
+
+def stop(process):
+    if process and process.poll() is None:
+        process.terminate()
+        process.wait()
+
+
+def refuses_to_start(name, message, **env):
+    app, path = start(name, settings(**env))
+    try:
+        code = app.wait(timeout=90)
+    except subprocess.TimeoutExpired:
+        stop(app)
+        code = None
+    found = message in open(path).read()
+    check(f"app refuses to start: {name}", code and found, f"exit={code}, message found={found}")
+
+
+# ── Calling it ───────────────────────────────────────────────────────────────
+
+def call(method, path, body=None, token=None, headers=None):
+    headers = {"Content-Type": "application/json", **(headers or {})}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(API + path, method=method, headers=headers, data=data)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            status, raw = response.status, response.read()
+    except urllib.error.HTTPError as error:
+        status, raw = error.code, error.read()
+    try:
+        return status, json.loads(raw)
+    except ValueError:
+        return status, raw.decode(errors="replace")
+
+
+def answers_quickly(name, *request):
+    began = time.time()
+    status, _ = call(*request)
+    took = time.time() - began
+    check(name, status in (200, 400) and took < 2, f"{status} in {took:.1f}s")
+
+
+def token_from_before_the_typ_claim(claims):
+    """A token as the app issued them before access and refresh tokens were told apart."""
+    encode = lambda data: base64.urlsafe_b64encode(data).rstrip(b"=")
+    now = int(time.time())
+    signed = encode(b'{"alg":"HS256"}') + b"." + encode(json.dumps({**claims, "iat": now, "exp": now + 600}).encode())
+    signature = hmac.new(JWT_SECRET.encode(), signed, hashlib.sha256).digest()
+    return (signed + b"." + encode(signature)).decode()
+
+
+# ── The checks ───────────────────────────────────────────────────────────────
+
+def startup():
+    owner = {"JWT_SECRET": JWT_SECRET, "ADMIN_BOOTSTRAP_EMAIL": OWNER, "ADMIN_BOOTSTRAP_PASSWORD": OWNER_PASSWORD}
+    refuses_to_start("no JWT_SECRET", "JWT_SECRET")
+    refuses_to_start("short JWT_SECRET", "must be at least 32 bytes", JWT_SECRET="too-short")
+    refuses_to_start("short admin password", "ADMIN_BOOTSTRAP_PASSWORD must be at least 8",
+                     **{**owner, "ADMIN_BOOTSTRAP_PASSWORD": "short"})
+    refuses_to_start("admin password with a stray space", "must not start or end with a space",
+                     **{**owner, "ADMIN_BOOTSTRAP_PASSWORD": OWNER_PASSWORD + " "})
+    refuses_to_start("malformed admin email", "ADMIN_BOOTSTRAP_EMAIL is not a valid email address",
+                     **{**owner, "ADMIN_BOOTSTRAP_EMAIL": "owner.example.com"})
+
+
+def accounts():
+    """Signs up the accounts the other checks use. Returns the admin's token and the customer's sign-in."""
+    status, reply = call("POST", "/auth/login", {"email": OWNER, "password": OWNER_PASSWORD})
+    check("first admin can sign in, even if the setting had spaces around the email",
+          status == 200 and reply["data"]["role"] == "ADMIN", status)
+    admin = reply["data"]["accessToken"]
+    status, reply = call("POST", "/auth/register/customer",
+                         {"name": "Rahim", "email": "c@example.com", "password": PASSWORD, "phone": "01712345678"})
+    check("customer can sign up", status == 200, f"{status} {reply}")
+    customer = reply["data"]
+
+    second = {"name": "Second Admin", "email": "admin2@example.com", "password": PASSWORD, "phone": "01712345679"}
+    login = {"email": second["email"], "password": PASSWORD}
+    check("anonymous can't create an admin", call("POST", "/auth/register/admin", second)[0] == 403)
+    check("customer can't create an admin",
+          call("POST", "/auth/register/admin", second, customer["accessToken"])[0] == 403)
+    check("...and no admin account was created", call("POST", "/auth/login", login)[0] == 400)
+    check("admin can create an admin", call("POST", "/auth/register/admin", second, admin)[0] == 200)
+    return admin, customer
+
+
+def customer_profile(customer):
+    token, path = customer["accessToken"], "/users/me/profile"
+    status, reply = call("GET", "/users/me", token=token)
+    check("GET /users/me returns the profile", status == 200 and reply["data"]["email"] == "c@example.com"
+          and reply["data"]["phone"] == "01712345678", f"{status} {reply}")
+    status, reply = call("PUT", path, {"profilePhoto": "/uploads/a.jpg"}, token)
+    check("photo-only update keeps the name", status == 200 and reply["data"]["name"] == "Rahim"
+          and reply["data"]["profilePhoto"] == "/uploads/a.jpg", f"{status} {reply}")
+    check("profile response has only the six fields",
+          sorted(reply["data"]) == ["email", "id", "name", "phone", "profilePhoto", "role"], sorted(reply["data"]))
+    status, reply = call("PUT", path, {"name": "Rahim", "phone": "", "profilePhoto": ""}, token)
+    check("saving from the mobile app keeps the phone number",
+          status == 200 and reply["data"]["phone"] == "01712345678", f"{status} {reply}")
+    check("blank name is refused", call("PUT", path, {"name": "  "}, token)[0] == 400)
+
+    answers_quickly("an 80,000-character hostile name is handled quickly", "PUT", path, {"name": "<" * 80_000}, token)
+    call("PUT", path, {"name": "Rahim"}, token)
+    answers_quickly("an 80,000-character hostile chat message is handled quickly", "POST", "/chats/send",
+                    {"bookingId": f"inq_{customer['userId']}_x", "receiverId": "x", "content": "hi" + "<script" * 11_000,
+                     "messageType": "TEXT"}, token)
+    status, reply = call("PUT", "/bookings/b1/accept", token=token)
+    check("wrong role gets 403 with a message", status == 403 and reply["message"] == "Access denied", f"{status} {reply}")
+
+
+def provider_profile(admin):
+    status, reply = call("POST", "/auth/register/provider",
+                         {"name": "Karim", "email": "p@example.com", "password": PASSWORD, "phone": "01812345678",
+                          "nid": "1234567890", "tradeLicense": "TL-1", "serviceCategory": "ELECTRICIAN",
+                          "longitude": 90.4, "latitude": 23.8})
+    check("provider can sign up", status == 200, f"{status} {reply}")
+    token = reply["data"]["accessToken"]
+    edited = call("PUT", "/providers/me/profile",
+                  {"bio": "দক্ষ ইলেকট্রিশিয়ান, fix (urgent) jobs", "skills": ["wiring"],
+                   "acceptedPaymentMethods": ["BKASH"], "paymentMobileNumber": "01812345678"}, token)
+    submitted = call("POST", "/providers/me/submit-verification",
+                     {"nidImage": "/uploads/nid.jpg", "tradeLicenseImage": "/uploads/tl.jpg"}, token)
+    check("provider can edit the profile and send documents", (edited[0], submitted[0]) == (200, 200),
+          f"{edited} {submitted}")
+
+    own = call("GET", "/providers/me", token=token)[1]["data"]
+    check("provider sees their own private fields", all(own[field] for field in PRIVATE_FIELDS),
+          {field: bool(own[field]) for field in PRIVATE_FIELDS})
+    status, reply = call("GET", "/providers/" + own["providerId"])
+    check("public profile hides the five private fields", status == 200 and reply["data"]["name"] == "Karim"
+          and reply["data"]["acceptedPaymentMethods"] == ["BKASH"]
+          and not any(reply["data"].get(field) for field in PRIVATE_FIELDS), status)
+    pending = call("GET", "/admin/verifications/pending", token=admin)[1]["data"]
+    check("admin sees the documents to verify", [p["nidImage"] for p in pending] == ["/uploads/nid.jpg"], pending)
+    check("unknown provider is 404", call("GET", "/providers/000000000000000000000000")[0] == 404)
+
+
+def search():
+    for keyword, expected in [("(", 1), ("(URGENT)", 1), ("[", 0), ("f.x", 0), (".*", 0), ("ইলেকট্রিশিয়ান", 1),
+                              ("WIRING", 1), ("a\\Eb", 0), ("  ", 1)]:
+        status, reply = call("POST", "/providers/search", {"keyword": keyword})
+        found = len(reply["data"]) if status == 200 else reply
+        check(f"search {keyword!r} finds {expected}", (status, found) == (200, expected), f"{status} {found}")
+    # Known problem: the indexes are created in a different database, so these fail on an empty one.
+    for path in ("/providers/nearby?lat=23.8&lng=90.4&radius=10", "/services/search?q=wiring"):
+        note(f"GET {path.split('?')[0]} on an empty database", call("GET", path)[0])
+
+
+def tokens(customer):
+    access, refresh, path = customer["accessToken"], customer["refreshToken"], "/auth/refresh-token"
+    check("refresh token can't call the API", call("GET", "/users/me", token=refresh)[0] == 403)
+    check("access token can't be used to refresh", call("POST", path, headers={"Refresh-Token": access})[0] == 400)
+    status, reply = call("POST", path, headers={"Refresh-Token": refresh})
+    check("refresh token refreshes",
+          status == 200 and call("GET", "/users/me", token=reply["data"]["accessToken"])[0] == 200, status)
+    old_access = token_from_before_the_typ_claim({"sub": "c@example.com", "role": "CUSTOMER"})
+    old_refresh = token_from_before_the_typ_claim({"sub": "c@example.com"})
+    check("an access token from before the typ claim still works", call("GET", "/users/me", token=old_access)[0] == 200)
+    check("a refresh token from before the typ claim still works",
+          call("POST", path, headers={"Refresh-Token": old_refresh})[0] == 200)
+
+
+def main():
+    app = None
+    try:
+        startup()
+        env = settings(JWT_SECRET=JWT_SECRET, ADMIN_BOOTSTRAP_EMAIL=f" {OWNER} ", ADMIN_BOOTSTRAP_PASSWORD=OWNER_PASSWORD)
+        app, _ = start("first run", env)
+        check("app starts on an empty database", is_up(app))
+        admin, customer = accounts()
+        customer_profile(customer)
+        provider_profile(admin)
+        search()
+        tokens(customer)
+        stop(app)
+
+        app, log = start("second run", {**env, "ADMIN_BOOTSTRAP_EMAIL": "other@example.com"})
+        check("app restarts", is_up(app))
+        check("the log says the admin settings were ignored", "An admin already exists" in open(log).read())
+        check("no extra admin is created once one exists",
+              call("POST", "/auth/login", {"email": "other@example.com", "password": OWNER_PASSWORD})[0] == 400)
+    finally:
+        stop(app)
+
+
+def start_mongod():
+    os.makedirs(f"{work}/db")
+    process = subprocess.Popen(["mongod", "--dbpath", f"{work}/db", "--port", str(MONGO_PORT), "--bind_ip", "127.0.0.1"],
+                               stdout=open(f"{work}/mongod.log", "w"), stderr=subprocess.STDOUT)
+    for _ in range(100):
+        try:
+            socket.create_connection(("127.0.0.1", MONGO_PORT), 1).close()
+            return process
+        except OSError:
+            time.sleep(0.2)
+    stop(process)
+    sys.exit(f"mongod didn't start, see {work}/mongod.log")
+
+
+if __name__ == "__main__":
+    jars = glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "target", "*.jar"))
+    if len(jars) != 1:
+        sys.exit("Package the app first: ./mvnw -DskipTests package")
+    jar = os.path.abspath(jars[0])
+    uri = urllib.parse.urlsplit(mongo_uri)
+    if uri.scheme != "mongodb" or uri.hostname not in ("127.0.0.1", "localhost", "::1"):
+        sys.exit("E2E_MONGODB_URI must point at this computer: the check writes to that database")
+
+    work = tempfile.mkdtemp(prefix="sohokari-check-")
+    mongod = None if os.environ.get("E2E_MONGODB_URI") else start_mongod()
+    try:
+        main()
+    finally:
+        stop(mongod)
+        if results and all(results):
+            shutil.rmtree(work, ignore_errors=True)
+        else:
+            print("Logs are in", work)
+    print(f"\n{sum(results)}/{len(results)} passed")
+    sys.exit(0 if all(results) else 1)

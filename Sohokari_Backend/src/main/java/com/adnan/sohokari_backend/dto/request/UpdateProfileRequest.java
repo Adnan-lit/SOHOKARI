@@ -1,12 +1,13 @@
 package com.adnan.sohokari_backend.dto.request;
 
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 @Data
 public class UpdateProfileRequest {
 
-    @NotBlank(message = "Name is required")
+    /** Optional: leave out to keep the current name. */
+    @Pattern(regexp = "(?s).*\\S.*", message = "Name must not be blank")
     private String name;
 
     private String phone;

@@ -3,7 +3,7 @@ package com.adnan.sohokari_backend.controller;
 import com.adnan.sohokari_backend.dto.request.UpdateLocationRequest;
 import com.adnan.sohokari_backend.dto.request.UpdateProfileRequest;
 import com.adnan.sohokari_backend.dto.response.ApiResponse;
-import com.adnan.sohokari_backend.model.User;
+import com.adnan.sohokari_backend.dto.response.UserProfileResponse;
 import com.adnan.sohokari_backend.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +20,15 @@ import java.util.Map;
 public class UserController {
 
     private final UserService userService;
+
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<UserProfileResponse>> getMe(Principal principal) {
+        return ResponseEntity.ok(
+                ApiResponse.ok("My profile",
+                        userService.getMe(principal.getName()))
+        );
+    }
 
     @PutMapping("/me/location")
     @PreAuthorize("isAuthenticated()")
@@ -44,7 +53,7 @@ public class UserController {
 
     @PutMapping("/me/profile")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ApiResponse<User>> updateProfile(
+    public ResponseEntity<ApiResponse<UserProfileResponse>> updateProfile(
             Principal principal,
             @Valid @RequestBody UpdateProfileRequest req) {
         return ResponseEntity.ok(

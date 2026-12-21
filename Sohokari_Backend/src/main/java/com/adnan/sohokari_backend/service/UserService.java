@@ -4,8 +4,10 @@ import com.adnan.sohokari_backend.exception.BadRequestException;
 
 import com.adnan.sohokari_backend.dto.request.UpdateLocationRequest;
 import com.adnan.sohokari_backend.dto.request.UpdateProfileRequest;
+import com.adnan.sohokari_backend.dto.response.UserProfileResponse;
 import com.adnan.sohokari_backend.model.User;
 import com.adnan.sohokari_backend.repository.UserRepository;
+import com.adnan.sohokari_backend.util.HtmlSanitizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -45,15 +47,28 @@ public class UserService {
         return location;
     }
 
-    public User updateProfile(String email, UpdateProfileRequest req) {
+    public UserProfileResponse getMe(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException("User not found"));
 
-        if (req.getName() != null) user.setName(req.getName());
+        return UserProfileResponse.from(user);
+    }
+
+    public UserProfileResponse updateProfile(String email, UpdateProfileRequest req) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new BadRequestException("User not found"));
+
+        if (req.getName() != null) {
+            String name = HtmlSanitizer.sanitize(req.getName());
+            if (name.isBlank()) {
+                throw new BadRequestException("Name must not be blank");
+            }
+            user.setName(name);
+        }
         if (req.getPhone() != null) user.setPhone(req.getPhone());
         if (req.getProfilePhoto() != null) user.setProfilePhoto(req.getProfilePhoto());
         
         user.setUpdatedAt(LocalDateTime.now());
-        return userRepository.save(user);
+        return UserProfileResponse.from(userRepository.save(user));
     }
 }

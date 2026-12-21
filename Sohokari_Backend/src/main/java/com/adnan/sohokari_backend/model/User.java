@@ -1,5 +1,6 @@
 package com.adnan.sohokari_backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
@@ -22,6 +23,7 @@ public class User {
     @Indexed(unique = true)
     private String email;
 
+    @JsonIgnore
     private String password;
 
     private String phone;
@@ -35,9 +37,11 @@ public class User {
     private boolean isEmailVerified = false;
 
     // FCM token for push notifications
+    @JsonIgnore
     private String fcmToken;
 
     // Expo push token for notifications
+    @JsonIgnore
     private String expoPushToken;
 
     private LocalDateTime createdAt = LocalDateTime.now();

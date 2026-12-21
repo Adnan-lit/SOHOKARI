@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -47,10 +46,6 @@ export default function MapView({
   pickMode?: boolean;
   onPick?: (lat: number, lng: number) => void;
 }) {
-  useEffect(() => {
-    // Fix default icon paths in bundlers
-  }, []);
-
   return (
     <MapContainer
       center={center}

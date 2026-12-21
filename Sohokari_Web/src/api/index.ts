@@ -1,4 +1,4 @@
-export { default as client, saveToken, clearToken, getToken } from "./client";
+export { default as client } from "./client";
 export { authApi } from "./auth";
 export { providersApi } from "./providers";
 export { bookingsApi } from "./bookings";

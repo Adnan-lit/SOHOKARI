@@ -1,6 +1,7 @@
 package com.adnan.sohokari_backend.service;
 
 import com.adnan.sohokari_backend.exception.BadRequestException;
+import com.adnan.sohokari_backend.exception.ResourceNotFoundException;
 
 import com.adnan.sohokari_backend.dto.request.UpdateProviderProfileRequest;
 import com.adnan.sohokari_backend.dto.response.ProviderProfileResponse;
@@ -30,15 +31,21 @@ public class ProviderService {
     private final UserRepository userRepository;
     private final MongoTemplate mongoTemplate;
 
-    // Get full profile by providerId (public)
-    public ProviderProfileResponse getProfile(String providerId) {
+    // Anyone can call this, signed in or not: leave out contact, ID and payment details
+    public ProviderProfileResponse getPublicProfile(String providerId) {
         Provider provider = providerRepository.findById(providerId)
-                .orElseThrow(() -> new BadRequestException("Provider not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Provider not found"));
 
         User user = userRepository.findById(provider.getUserId())
-                .orElseThrow(() -> new BadRequestException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Provider not found"));
 
-        return mapToFullProfile(user, provider);
+        ProviderProfileResponse profile = mapToFullProfile(user, provider);
+        profile.setEmail(null);
+        profile.setPhone(null);
+        profile.setNidImage(null);
+        profile.setTradeLicenseImage(null);
+        profile.setPaymentMobileNumber(null);
+        return profile;
     }
 
     // Get full profile by userId (for logged-in provider)

@@ -31,7 +31,7 @@ public class ProviderController {
     public ResponseEntity<ApiResponse<ProviderProfileResponse>> getProfile(
             @PathVariable String providerId) {
         return ResponseEntity.ok(
-                ApiResponse.ok("Provider profile", providerService.getProfile(providerId))
+                ApiResponse.ok("Provider profile", providerService.getPublicProfile(providerId))
         );
     }
 

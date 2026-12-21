@@ -1,5 +1,6 @@
 package com.adnan.sohokari_backend.util;
 
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -10,9 +11,8 @@ public final class SanitizeUtil {
 
     private SanitizeUtil() {}
 
-    private static final Pattern HTML_TAG = Pattern.compile("<[^>]*>");
-    private static final Pattern SCRIPT_TAG = Pattern.compile(
-            "<script[^>]*>.*?</script>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern SCRIPT_START = Pattern.compile("<script", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SCRIPT_END = Pattern.compile("</script>", Pattern.CASE_INSENSITIVE);
     private static final Pattern MULTI_SPACE = Pattern.compile("\\s{2,}");
 
     /**
@@ -20,10 +20,24 @@ public final class SanitizeUtil {
      */
     public static String sanitize(String input) {
         if (input == null) return null;
-        String cleaned = SCRIPT_TAG.matcher(input).replaceAll("");
-        cleaned = HTML_TAG.matcher(cleaned).replaceAll("");
+        String cleaned = HtmlSanitizer.sanitize(withoutScripts(input));
         cleaned = MULTI_SPACE.matcher(cleaned).replaceAll(" ");
         return cleaned.trim();
+    }
+
+    /** Drops each script together with its content, in one pass for the reason given in HtmlSanitizer. */
+    private static String withoutScripts(String input) {
+        Matcher start = SCRIPT_START.matcher(input);
+        Matcher end = SCRIPT_END.matcher(input);
+        StringBuilder text = new StringBuilder(input.length());
+        int from = 0;
+        while (start.find(from)) {
+            int tagClose = input.indexOf('>', start.end());
+            if (tagClose < 0 || !end.find(tagClose + 1)) break;
+            text.append(input, from, start.start());
+            from = end.end();
+        }
+        return text.append(input, from, input.length()).toString();
     }
 
     /**

@@ -13,6 +13,18 @@ public final class HtmlSanitizer {
      */
     public static String sanitize(String input) {
         if (input == null) return null;
-        return input.replaceAll("<[^>]*>", "").trim();
+
+        // One pass, not replaceAll("<[^>]*>"): for every "<" that never closes, the regex
+        // rescans the rest of the text, so a long run of them takes seconds.
+        StringBuilder text = new StringBuilder(input.length());
+        int from = 0;
+        int open;
+        while ((open = input.indexOf('<', from)) >= 0) {
+            int close = input.indexOf('>', open);
+            if (close < 0) break;
+            text.append(input, from, open);
+            from = close + 1;
+        }
+        return text.append(input, from, input.length()).toString().trim();
     }
 }

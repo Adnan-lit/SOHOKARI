@@ -68,6 +68,25 @@ class UserServiceTest {
         verify(users, never()).save(any());
     }
 
+    /** The mobile app sends "" when it doesn't know the number, and saving must not erase it. */
+    @Test
+    void blankPhoneKeepsTheNumber() {
+        when(users.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+        UpdateProfileRequest req = rename("Karim");
+        req.setPhone("");
+
+        assertThat(service.updateProfile("c@example.com", req).getPhone()).isEqualTo("01712345678");
+    }
+
+    @Test
+    void newPhoneIsSaved() {
+        when(users.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+        UpdateProfileRequest req = new UpdateProfileRequest();
+        req.setPhone("01898765432");
+
+        assertThat(service.updateProfile("c@example.com", req).getPhone()).isEqualTo("01898765432");
+    }
+
     @Test
     void getMeReturnsTheUser() {
         UserProfileResponse me = service.getMe("c@example.com");

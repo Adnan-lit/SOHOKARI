@@ -65,7 +65,8 @@ public class UserService {
             }
             user.setName(name);
         }
-        if (req.getPhone() != null) user.setPhone(req.getPhone());
+        // The mobile app sends "" when it doesn't know the number; that must not erase it
+        if (req.getPhone() != null && !req.getPhone().isBlank()) user.setPhone(req.getPhone());
         if (req.getProfilePhoto() != null) user.setProfilePhoto(req.getProfilePhoto());
         
         user.setUpdatedAt(LocalDateTime.now());

@@ -18,6 +18,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import com.adnan.sohokari_backend.dto.request.ProviderSearchRequest;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.data.geo.Point;
 import org.springframework.data.geo.Distance;
@@ -136,13 +137,12 @@ public class ProviderService {
         }
 
         // 3. Keyword Search (using regex on bio or skills to avoid special index conflict with geo)
-        if (req.getKeyword() != null && !req.getKeyword().trim().isEmpty()) {
-            String regex = ".*" + req.getKeyword().trim() + ".*";
-            Criteria keywordCriteria = new Criteria().orOperator(
-                Criteria.where("bio").regex(regex, "i"),
-                Criteria.where("skills").regex(regex, "i")
-            );
-            query.addCriteria(keywordCriteria);
+        Pattern keyword = keywordPattern(req.getKeyword());
+        if (keyword != null) {
+            query.addCriteria(new Criteria().orOperator(
+                Criteria.where("bio").regex(keyword),
+                Criteria.where("skills").regex(keyword)
+            ));
         }
 
         // 4. Max Hourly Rate
@@ -177,6 +177,14 @@ public class ProviderService {
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
+
+    /** Matches the keyword as plain text, so "(" or "." can't break or widen a search. Null means no keyword. */
+    static Pattern keywordPattern(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        return Pattern.compile(Pattern.quote(raw.trim()), Pattern.CASE_INSENSITIVE);
+    }
 
     public ProviderProfileResponse mapToFullProfile(User user, Provider provider) {
         ProviderProfileResponse res = new ProviderProfileResponse();

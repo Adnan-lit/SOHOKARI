@@ -1,5 +1,6 @@
 package com.adnan.sohokari_backend.service;
 
+import com.adnan.sohokari_backend.dto.request.ProviderSearchRequest;
 import com.adnan.sohokari_backend.dto.response.ProviderProfileResponse;
 import com.adnan.sohokari_backend.exception.ResourceNotFoundException;
 import com.adnan.sohokari_backend.model.PaymentMethod;
@@ -7,18 +8,24 @@ import com.adnan.sohokari_backend.model.Provider;
 import com.adnan.sohokari_backend.model.User;
 import com.adnan.sohokari_backend.repository.ProviderRepository;
 import com.adnan.sohokari_backend.repository.UserRepository;
+import org.bson.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -73,6 +80,47 @@ class ProviderServiceTest {
 
         assertThat(profile.getEmail()).isEqualTo("p@example.com");
         assertThat(profile.getPaymentMobileNumber()).isEqualTo("01812345678");
+    }
+
+    @Test
+    void searchSendsTheKeywordAsLiteralText() {
+        ProviderSearchRequest req = new ProviderSearchRequest();
+        req.setKeyword(" (urgent) ");
+
+        service.searchProviders(req);
+
+        ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).find(query.capture(), eq(Provider.class));
+        List<Document> either = query.getValue().getQueryObject().getList("$or", Document.class);
+        assertThat(either).hasSize(2);
+        assertThat(either.get(0).get("bio", Pattern.class).matcher("Fix (Urgent) jobs").find()).isTrue();
+        assertThat(either.get(1).get("skills", Pattern.class).matcher("urgent wiring").find()).isFalse();
+    }
+
+    @Test
+    void regexCharactersAreLiteral() {
+        assertThat(ProviderService.keywordPattern("(").matcher("fix (urgent)").find()).isTrue();
+    }
+
+    @Test
+    void dotIsNotAWildcard() {
+        assertThat(ProviderService.keywordPattern("a.c").matcher("abc").find()).isFalse();
+    }
+
+    @Test
+    void matchIgnoresCase() {
+        assertThat(ProviderService.keywordPattern("ELEC").matcher("electric work").find()).isTrue();
+    }
+
+    @Test
+    void bengaliKeywordMatches() {
+        assertThat(ProviderService.keywordPattern("ইলেকট্রিশিয়ান").matcher("দক্ষ ইলেকট্রিশিয়ান").find()).isTrue();
+    }
+
+    @Test
+    void blankKeywordAddsNoFilter() {
+        assertThat(ProviderService.keywordPattern("   ")).isNull();
+        assertThat(ProviderService.keywordPattern(null)).isNull();
     }
 
     private static User user() {

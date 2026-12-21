@@ -16,15 +16,8 @@ SOHOKARI/
 ## Clients
 
 ### Shared API types
-```bash
-cd packages/api-types
-npm install
-# optional: OPENAPI_URL=http://localhost:8080/v3/api-docs npm run fetch-openapi
-npm run generate
-npm run build
-```
+`Sohokari_Web` and `Sohokari_Frontend` use `packages/api-types` through a `file:` dependency. It has no build step, so there's nothing to install first. To change the types, see its [README](./packages/api-types/README.md).
 
-Consumers: `Sohokari_Web` and `Sohokari_Frontend` depend on `@sohokari/api-types` via `file:../packages/api-types`.
 ### Mobile (Expo)
 ```bash
 cd Sohokari_Frontend
@@ -36,13 +29,13 @@ npx expo start
 ```bash
 cd Sohokari_Web
 cp .env.example .env.local
-npm install
+npm ci
 npm run dev
 ```
 
 Auth uses same-origin BFF cookies (`sohokari_access` / `sohokari_refresh`). See `Sohokari_Web/README.md` for Vercel deploy, CORS, and smoke checklist.
 
-**Deploy env (Vercel + Render + Expo):** see [DEPLOY.md](./DEPLOY.md) — backend `https://sohokari-backend.onrender.com`.
+**Deploying (Render, Vercel, EAS):** see [docs/deploy.md](./docs/deploy.md).
 
 Health: `GET /api/health` on the web app proxies backend `/api/v1/health`.
 
@@ -63,9 +56,9 @@ Set `app.cors.allowed-origins` to include your web origin (default: `http://loca
 - AI assistant, smart match, recommendations
 - Geo nearby search + web Leaflet / mobile native maps
 - Public SSR discovery (`/services`, `/providers/[id]`)
-- BN / EN i18n on web
+- Bengali / English toggle on signed-in web pages (partly translated)
 
 ## Future work
-See [FUTURE_ROADMAP.md](./FUTURE_ROADMAP.md) — phases 1–5 (contracts, BFF auth, mobile perf, web SEO, ship) are complete; realtime/design-system/observability remain.
+See [FUTURE_ROADMAP.md](./FUTURE_ROADMAP.md) for what's done and what's left.
 
 Built by Adnan

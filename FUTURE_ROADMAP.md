@@ -1,10 +1,10 @@
 # Sohokari — Future Optimization Roadmap
 
-Post-MVP tracks for mobile + web. Items 1–4 below are **done**; remaining items are still deferred.
+Post-MVP tracks for mobile + web. Items 2–5 below are **done** and item 1 is partly done; the rest are still deferred.
 
-## 1. Shared contracts package — DONE
-- OpenAPI snapshot + `packages/api-types` (`openapi-typescript` codegen).
-- Web + Expo consume `@sohokari/api-types`. Regenerate: see `packages/api-types/README.md`.
+## 1. Shared contracts package — PARTLY DONE
+- `packages/api-types` holds the shared enums, categories and some request/response types, and both apps use it.
+- Still to do: `openapi.json` is written by hand and covers 2 endpoints. Generate it from the backend, then replace the response types each app declares itself.
 
 ## 2. Auth upgrade — DONE (web BFF)
 - Web: httpOnly cookie BFF (`/api/auth/*`, `/api/proxy`) — no access token in `localStorage`.
@@ -16,11 +16,11 @@ Post-MVP tracks for mobile + web. Items 1–4 below are **done**; remaining item
 - Push token register/clear hardened on login/logout.
 
 ## 4. Web performance / SEO — DONE
-- SSR/ISR public routes: `/`, `/services`, `/providers/[id]` + `generateMetadata`.
+- `/` is static. `/services` and `/providers/[id]` are rendered on the server for each request, with backend responses cached for 30–60 seconds. Provider pages set their own title and description.
 - Dynamic imports for map / chat / admin shells.
 
 ## 5. Ship / harden — DONE
-- Vercel deploy + env/CORS/cookie docs in `Sohokari_Web/README.md`.
+- Vercel deploy + cookie docs in `Sohokari_Web/README.md`; environment variables in `docs/deploy.md`.
 - Smoke checklist + `/api/health` BFF.
 - SWC optionalDependency pinned for Linux lockfile hygiene.
 

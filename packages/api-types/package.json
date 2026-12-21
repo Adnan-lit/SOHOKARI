@@ -3,26 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./index.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
+      "types": "./index.d.ts",
+      "default": "./index.js"
     }
   },
-  "files": ["dist", "openapi.json", "src", "tsconfig.json"],
+  "files": ["index.js", "index.d.ts", "generated.d.ts", "openapi.json"],
   "scripts": {
-    "generate": "openapi-typescript openapi.json -o src/generated.ts",
-    "build": "tsc -p tsconfig.json",
-    "prepare": "npm run build",
+    "generate": "openapi-typescript openapi.json -o generated.d.ts",
+    "check": "tsc -p tsconfig.json && node --test test/constants.test.mjs",
     "fetch-openapi": "node ./scripts/fetch-openapi.mjs"
   },
-  "dependencies": {
-    "typescript": "^5.9.2"
-  },
   "devDependencies": {
-    "openapi-typescript": "^7.13.0"
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.2"
   }
 }

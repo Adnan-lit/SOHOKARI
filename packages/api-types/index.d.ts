@@ -1,6 +1,6 @@
 /**
- * Shared Sohokari API types (generated from openapi.json).
- * Regenerate: npm run generate && npm run build
+ * Shared Sohokari API types. generated.d.ts comes from openapi.json (npm run generate).
+ * The constants' values are in index.js.
  */
 import type { components } from "./generated.js";
 
@@ -51,25 +51,8 @@ export type Page<T> = {
   number?: number;
 };
 
-export const SERVICE_CATEGORIES: { key: ServiceCategory; label: string }[] = [
-  { key: "ELECTRICIAN", label: "Electrician" },
-  { key: "PLUMBER", label: "Plumber" },
-  { key: "CLEANER", label: "Cleaner" },
-  { key: "BUA", label: "House Maid" },
-  { key: "AC_CLEANER", label: "AC Service" },
-  { key: "REPAIRMAN", label: "Repairman" },
-  { key: "TECHNICIAN", label: "Technician" },
-  { key: "OTHER", label: "Other" },
-];
+export declare const SERVICE_CATEGORIES: { key: ServiceCategory; label: string }[];
 
-export const BOOKING_STATUSES: BookingStatus[] = [
-  "REQUESTED",
-  "ACCEPTED",
-  "IN_PROGRESS",
-  "COMPLETED",
-  "REVIEWED",
-  "REJECTED",
-  "CANCELLED",
-];
+export declare const BOOKING_STATUSES: BookingStatus[];
 
 export type * from "./generated.js";

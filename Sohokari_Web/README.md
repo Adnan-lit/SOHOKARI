@@ -7,13 +7,13 @@ Talks to the same Spring Boot `/api/v1` API as the Expo mobile app via a same-or
 - Next.js 15 (App Router) + TypeScript + Tailwind CSS
 - TanStack Query + Zustand
 - Axios → `/api/proxy` with credentials (no tokens in `localStorage`)
-- STOMP WebSocket chat (`/api/auth/ws-token` for short-lived Bearer)
+- STOMP WebSocket chat (gets the current access token from `/api/auth/ws-token`)
 - Leaflet maps (dynamically loaded)
 
 ## Roles
 | Role | Routes |
 |------|--------|
-| Guest (SSR) | `/`, `/services`, `/providers/[id]` |
+| Guest | `/` (static), `/services`, `/providers/[id]` (server-rendered) |
 | Customer | `/app/*` |
 | Provider | `/provider/*` |
 | Admin | `/admin` |
@@ -23,7 +23,7 @@ Talks to the same Spring Boot `/api/v1` API as the Expo mobile app via a same-or
 ```bash
 cd Sohokari_Web
 cp .env.example .env.local
-npm install
+npm ci
 npm run dev
 ```
 
@@ -54,11 +54,11 @@ Keep it in `package-lock.json` after clean `npm ci`.
 
 ## Production deploy (Vercel)
 
-Full copy-paste env list: **[../DEPLOY.md](../DEPLOY.md)** (backend `https://sohokari-backend.onrender.com`).
+Every environment variable, for all three apps: **[../docs/deploy.md](../docs/deploy.md)**.
 
 1. Import the monorepo; set **Root Directory** to `Sohokari_Web` (repo root must still include `packages/api-types`).
-2. Install/build: default `npm install` + `npm run build`. `@sohokari/api-types` is a `file:` dependency; its `prepare` builds `dist/` (TypeScript is a **production** dependency of that package so Vercel’s install can run `tsc`). `prebuild` also rebuilds api-types before `next build`.
-3. Set env vars (Production + Preview) — see `DEPLOY.md` / `.env.example`.
+2. Keep the default install and build commands. `@sohokari/api-types` is plain JavaScript and type declarations, so it needs no build.
+3. Set env vars (Production + Preview) — see [docs/deploy.md](../docs/deploy.md).
 4. On Render, set `APP_CORS_ALLOWED_ORIGINS` to include your exact Vercel HTTPS origin.
 5. Cookies use `Secure` in production (`NODE_ENV=production`); host on HTTPS.
 6. Smoke: open `/api/health` — expect `web: ok` and backend UP.

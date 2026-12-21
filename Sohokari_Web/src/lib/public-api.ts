@@ -5,21 +5,16 @@ import type {
   ReviewResponse,
 } from "@sohokari/api-types";
 import type { ApiResponse, Page } from "@sohokari/api-types";
-
-function baseUrl() {
-  return (
-    process.env.API_BASE_URL ??
-    process.env.NEXT_PUBLIC_API_BASE_URL ??
-    "https://sohokari-backend.onrender.com"
-  ).replace(/\/$/, "");
-}
+import { serverApiBaseUrl } from "@/lib/env";
 
 async function getJson<T>(
   path: string,
   init?: RequestInit & { next?: { revalidate?: number } },
 ): Promise<T | null> {
+  // Outside the try, so a missing setting is an error and not "nothing found".
+  const url = `${serverApiBaseUrl()}/api/v1${path}`;
   try {
-    const res = await fetch(`${baseUrl()}/api/v1${path}`, {
+    const res = await fetch(url, {
       ...init,
       next: init?.next ?? { revalidate: 60 },
       headers: { Accept: "application/json", ...(init?.headers ?? {}) },

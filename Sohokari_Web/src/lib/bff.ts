@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  backendBase,
   clearAuthCookies,
   getRefreshToken,
   setAuthCookies,
 } from "@/lib/auth-cookies";
+import { serverApiBaseUrl } from "@/lib/env";
 
 type AuthPayload = {
   accessToken: string;
@@ -20,7 +20,7 @@ export async function proxyAuth(
   path: string,
   body: unknown,
 ): Promise<NextResponse> {
-  const upstream = await fetch(`${backendBase()}/api/v1${path}`, {
+  const upstream = await fetch(`${serverApiBaseUrl()}/api/v1${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -57,7 +57,7 @@ export async function refreshAccessToken(): Promise<string | null> {
   const refresh = await getRefreshToken();
   if (!refresh) return null;
 
-  const upstream = await fetch(`${backendBase()}/api/v1/auth/refresh-token`, {
+  const upstream = await fetch(`${serverApiBaseUrl()}/api/v1/auth/refresh-token`, {
     method: "POST",
     headers: { "Refresh-Token": refresh },
   });

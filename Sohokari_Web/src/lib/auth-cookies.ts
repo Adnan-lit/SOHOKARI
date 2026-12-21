@@ -39,11 +39,3 @@ export function clearAuthCookies(res: NextResponse) {
   res.cookies.set(ACCESS_COOKIE, "", { ...cookieOptions(0), maxAge: 0 });
   res.cookies.set(REFRESH_COOKIE, "", { ...cookieOptions(0), maxAge: 0 });
 }
-
-export function backendBase(): string {
-  return (
-    process.env.API_BASE_URL ??
-    process.env.NEXT_PUBLIC_API_BASE_URL ??
-    "https://sohokari-backend.onrender.com"
-  ).replace(/\/$/, "");
-}

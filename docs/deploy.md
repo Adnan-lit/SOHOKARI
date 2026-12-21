@@ -20,14 +20,14 @@ Root directory: `Sohokari_Backend`. Render builds the `Dockerfile` there.
 
 Root directory: `Sohokari_Web`, with files outside it included in the build, because the app uses `packages/api-types`. The default install and build commands work.
 
-| Variable | What it does |
-|---|---|
-| `API_BASE_URL` | Backend address used by the Next.js server. No trailing slash needed |
-| `NEXT_PUBLIC_API_BASE_URL` | Backend address used in the browser |
-| `NEXT_PUBLIC_WS_URL` | Live chat address: `wss://<backend>/ws` |
-| `NEXT_PUBLIC_APP_URL` | The site's own address, used for link previews |
+| Variable | Needed | What it does |
+|---|---|---|
+| `API_BASE_URL` | Yes | Backend address used by the Next.js server |
+| `NEXT_PUBLIC_API_BASE_URL` | Yes | Backend address used in the browser |
+| `NEXT_PUBLIC_WS_URL` | No | Live chat address, `wss://<backend>/ws`. Worked out from the one above if empty |
+| `NEXT_PUBLIC_APP_URL` | In production | The site's own address, used for link previews |
 
-Set them for Production and Preview. `NEXT_PUBLIC_*` values are built into the pages, so redeploy after changing one.
+Set them for Production and Preview. There's no built-in backend address: without the first two, requests fail, and `/api/health` says `API_BASE_URL is not set`. `NEXT_PUBLIC_*` values are built into the pages, so redeploy after changing one.
 
 ## Mobile (EAS)
 

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { backendBase } from "@/lib/auth-cookies";
+import { serverApiBaseUrl } from "@/lib/env";
 
 export async function GET() {
   try {
-    const upstream = await fetch(`${backendBase()}/api/v1/health`, {
+    const upstream = await fetch(`${serverApiBaseUrl()}/api/v1/health`, {
       cache: "no-store",
       headers: { Accept: "application/json" },
     });

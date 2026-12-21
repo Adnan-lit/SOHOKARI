@@ -31,15 +31,13 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Environment
 
-```
-NEXT_PUBLIC_API_BASE_URL=https://sohokari-backend.onrender.com
-NEXT_PUBLIC_WS_URL=wss://sohokari-backend.onrender.com/ws
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-API_BASE_URL=https://sohokari-backend.onrender.com
-```
+`.env.example` expects the backend to run on this computer, at `http://localhost:8080`. That's also the default when nothing is set. To use a hosted backend, change the addresses in `.env.local`.
 
-- `API_BASE_URL` — server-only URL used by BFF route handlers and SSR fetches.
+- `API_BASE_URL` — backend address for the Next.js server (BFF route handlers and public pages).
+- `NEXT_PUBLIC_API_BASE_URL` — backend address for the browser.
+- `NEXT_PUBLIC_WS_URL` — live chat. Optional: worked out from `NEXT_PUBLIC_API_BASE_URL`.
 - `NEXT_PUBLIC_APP_URL` — canonical site URL (metadata / Open Graph).
+- Production needs the first two. Without them, requests fail with a clear error instead of going to another backend.
 - Backend CORS (`app.cors.allowed-origins`) only matters for direct browser→Spring calls (e.g. WebSocket). REST auth goes same-origin through Next.
 
 ### SWC (Linux)
@@ -79,6 +77,7 @@ Every environment variable, for all three apps: **[../docs/deploy.md](../docs/de
 
 ## Scripts
 - `npm run dev` — development server
+- `npm test` — unit tests (Vitest)
 - `npm run build` — production build
 - `npm start` — serve production build
 

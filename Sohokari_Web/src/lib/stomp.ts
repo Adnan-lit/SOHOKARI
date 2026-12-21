@@ -1,7 +1,7 @@
 "use client";
 
 import { Client } from "@stomp/stompjs";
-import { WS_URL } from "@/lib/config";
+import { publicWsUrl } from "@/lib/env";
 
 export async function createStompClient(onConnect?: () => void): Promise<Client> {
   let token: string | undefined;
@@ -15,8 +15,9 @@ export async function createStompClient(onConnect?: () => void): Promise<Client>
     /* WS may still work if backend allows anonymous subscribe */
   }
 
+  const url = publicWsUrl();
   const client = new Client({
-    brokerURL: WS_URL.includes("/ws") ? WS_URL : `${WS_URL}/ws`,
+    brokerURL: url.includes("/ws") ? url : `${url}/ws`,
     connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
     reconnectDelay: 5000,
     onConnect: () => onConnect?.(),

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  backendBase,
   getAccessToken,
   getRefreshToken,
   setAuthCookies,
   clearAuthCookies,
 } from "@/lib/auth-cookies";
 import { refreshAccessToken } from "@/lib/bff";
+import { serverApiBaseUrl } from "@/lib/env";
 
 async function forward(
   req: NextRequest,
@@ -14,7 +14,7 @@ async function forward(
   accessToken: string,
 ): Promise<Response> {
   const search = req.nextUrl.search;
-  const url = `${backendBase()}/api/v1/${pathParts.join("/")}${search}`;
+  const url = `${serverApiBaseUrl()}/api/v1/${pathParts.join("/")}${search}`;
   const headers = new Headers();
   const contentType = req.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType);

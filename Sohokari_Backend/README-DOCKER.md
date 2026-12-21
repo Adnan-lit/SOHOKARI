@@ -1,5 +1,14 @@
 # Docker setup
 
+## Before the first run
+
+Copy `.env.example` to `.env` and fill it in. `JWT_SECRET` is required and must be at
+least 32 bytes long: the container won't start without it. To generate one:
+
+```bash
+openssl rand -base64 48
+```
+
 ## Quick start
 
 ```bash

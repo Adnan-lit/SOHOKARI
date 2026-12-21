@@ -8,6 +8,7 @@ services:
       - .env
     environment:
       APP_FIREBASE_ENABLED: "true"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       JAVA_TOOL_OPTIONS: "-Dspring.data.mongodb.uri=${MONGODB_URI} -Dspring.data.mongodb.connection-string=${MONGODB_URI} -Dspring.data.mongodb.database=${MONGODB_DATABASE:-sohokari}"
       SPRING_APPLICATION_JSON: "{\"spring\":{\"data\":{\"mongodb\":{\"uri\":\"${MONGODB_URI}\",\"connection-string\":\"${MONGODB_URI}\",\"database\":\"${MONGODB_DATABASE:-sohokari}\"}}}}"
       SPRING_DATA_MONGODB_URI: ${MONGODB_URI}

@@ -30,7 +30,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            if (jwtUtil.validateToken(token)) {
+            if (jwtUtil.isAccessToken(token)) {
                 String email = jwtUtil.getEmailFromToken(token);
                 String role  = jwtUtil.getRoleFromToken(token);
 

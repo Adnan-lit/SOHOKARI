@@ -129,7 +129,7 @@ public class AuthService {
     }
 
     public AuthResponse refreshToken(String refreshToken) {
-        if (!jwtUtil.validateToken(refreshToken)) {
+        if (!jwtUtil.isRefreshToken(refreshToken)) {
             throw new BadRequestException("Invalid or expired refresh token");
         }
         String email = jwtUtil.getEmailFromToken(refreshToken);

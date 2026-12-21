@@ -58,7 +58,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     String token = accessor.getFirstNativeHeader("Authorization");
                     if (token != null && token.startsWith("Bearer ")) {
                         token = token.substring(7);
-                        if (jwtUtil.validateToken(token)) {
+                        if (jwtUtil.isAccessToken(token)) {
                             String email = jwtUtil.getEmailFromToken(token);
                             String role  = jwtUtil.getRoleFromToken(token);
                             var auth = new UsernamePasswordAuthenticationToken(

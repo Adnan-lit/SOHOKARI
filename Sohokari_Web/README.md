@@ -37,7 +37,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - `NEXT_PUBLIC_API_BASE_URL` — backend address for the browser.
 - `NEXT_PUBLIC_WS_URL` — live chat. Optional: worked out from `NEXT_PUBLIC_API_BASE_URL`.
 - `NEXT_PUBLIC_APP_URL` — canonical site URL (metadata / Open Graph).
-- Production needs the first two. Without them, requests fail with a clear error instead of going to another backend.
+- Production needs the first two. On Vercel the build stops without them; elsewhere, requests fail with a clear error instead of going to another backend.
 - Backend CORS (`app.cors.allowed-origins`) only matters for direct browser→Spring calls (e.g. WebSocket). REST auth goes same-origin through Next.
 
 ### SWC (Linux)

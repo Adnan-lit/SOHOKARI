@@ -74,6 +74,15 @@ def is_up(app):
     return False
 
 
+def log_shows(path, text):
+    """Waits for a line from the admin setup, which runs just after the app starts answering requests."""
+    for _ in range(100):
+        if text in open(path).read():
+            return True
+        time.sleep(0.1)
+    return False
+
+
 def stop(process):
     if process and process.poll() is None:
         process.terminate()
@@ -284,8 +293,9 @@ def main():
     try:
         startup()
         env = settings(JWT_SECRET=JWT_SECRET, ADMIN_BOOTSTRAP_EMAIL=f" {OWNER} ", ADMIN_BOOTSTRAP_PASSWORD=OWNER_PASSWORD)
-        app, _ = start("first run", env)
+        app, log = start("first run", env)
         check("app starts on an empty database", is_up(app))
+        check("the first admin is created at startup", log_shows(log, "Created the first admin"))
         admin, customer = accounts()
         customer_profile(customer)
         provider_profile(admin)
@@ -295,7 +305,7 @@ def main():
 
         app, log = start("second run", {**env, "ADMIN_BOOTSTRAP_EMAIL": "other@example.com"})
         check("app restarts", is_up(app))
-        check("the log says the admin settings were ignored", "An admin already exists" in open(log).read())
+        check("the log says the admin settings were ignored", log_shows(log, "An admin already exists"))
         check("no extra admin is created once one exists",
               call("POST", "/auth/login", {"email": "other@example.com", "password": OWNER_PASSWORD})[0] == 400)
         stop(app)

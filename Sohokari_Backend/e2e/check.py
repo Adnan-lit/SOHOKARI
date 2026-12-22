@@ -117,12 +117,12 @@ def answers_quickly(name, *request):
     check(name, status in (200, 400) and took < 2, f"{status} in {took:.1f}s")
 
 
-def token_from_before_the_typ_claim(claims):
+def token_from_before_the_typ_claim(claims, secret=JWT_SECRET):
     """A token as the app issued them before access and refresh tokens were told apart."""
     encode = lambda data: base64.urlsafe_b64encode(data).rstrip(b"=")
     now = int(time.time())
     signed = encode(b'{"alg":"HS256"}') + b"." + encode(json.dumps({**claims, "iat": now, "exp": now + 600}).encode())
-    signature = hmac.new(JWT_SECRET.encode(), signed, hashlib.sha256).digest()
+    signature = hmac.new(secret.encode(), signed, hashlib.sha256).digest()
     return (signed + b"." + encode(signature)).decode()
 
 
@@ -237,19 +237,46 @@ def tokens(customer):
           call("POST", path, headers={"Refresh-Token": old_refresh})[0] == 200)
 
 
+def write_env_file(*lines):
+    with open(f"{work}/.env", "w", encoding="utf-8") as file:
+        file.write("\n".join(lines) + "\n")
+
+
 def env_file():
-    """Starts the app with its settings in a .env file, except a wrong JWT_SECRET that the environment corrects."""
+    """Starts the app with its settings in a .env file, as ./mvnw spring-boot:run does."""
+    local = {"SERVER_PORT": str(PORT), "SERVER_ADDRESS": "127.0.0.1"}
     key = subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"],
                          capture_output=True, text=True, check=True).stdout
     account = {"type": "service_account", "project_id": "check", "private_key_id": "1", "private_key": key,
                "client_email": "check@check.iam.gserviceaccount.com", "client_id": "1",
                "token_uri": "https://oauth2.googleapis.com/token"}
-    with open(f"{work}/.env", "w") as file:
-        file.write(f"# a comment\nMONGODB_URI={mongo_uri}\nOPENROUTER_API_KEY=none\nJWT_SECRET=too-short\n"
-                   f"FIREBASE_CREDENTIALS_JSON={json.dumps(account)}\n")
-    app, _ = start("env file", {"SERVER_PORT": str(PORT), "SERVER_ADDRESS": "127.0.0.1", "JWT_SECRET": JWT_SECRET})
+    write_env_file("# a comment", f"MONGODB_URI={mongo_uri}", "OPENROUTER_API_KEY=none", "JWT_SECRET=too-short",
+                   f"FIREBASE_CREDENTIALS_JSON={json.dumps(account)}")
+    app, _ = start("env file", {**local, "JWT_SECRET": JWT_SECRET})
     check("settings can come from .env, and real environment variables win", is_up(app))
     stop(app)
+
+    # Bengali letters, a backslash and a # must reach the app unchanged, as Docker Compose and Render pass them.
+    secret = "সহকারী\\গোপন#" + secrets.token_hex(16)
+    write_env_file(f"MONGODB_URI={mongo_uri}", "OPENROUTER_API_KEY=none", "APP_FIREBASE_ENABLED=false",
+                   f"JWT_SECRET={secret}")
+    app, _ = start("env file as written", local)
+    token = token_from_before_the_typ_claim({"sub": "c@example.com", "role": "CUSTOMER"}, secret)
+    check(".env values are used exactly as written", is_up(app) and call("GET", "/users/me", token=token)[0] == 200)
+    stop(app)
+
+    settings_before = [f"MONGODB_URI={mongo_uri}", "OPENROUTER_API_KEY=none", f"JWT_SECRET={JWT_SECRET}"]
+    for name, line, message in [("export", "export APP_FIREBASE_ENABLED=false", 'line 4: remove "export"'),
+                                ("quotes", 'APP_FIREBASE_ENABLED="false"', "line 4: remove the quotes"),
+                                ("a comment after the value", "APP_FIREBASE_ENABLED=false # no key yet",
+                                 "line 4: put the comment on a line of its own")]:
+        write_env_file(*settings_before, line)
+        app, log = start(f"env file with {name}", local)
+        started = is_up(app)
+        stop(app)
+        found = message in open(log).read()
+        check(f"a .env line with {name} stops the app, which names the line", not started and found,
+              f"started={started}, message found={found}")
 
 
 def main():

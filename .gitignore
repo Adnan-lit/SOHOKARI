@@ -46,7 +46,10 @@ agent-transcripts/
 *.tsbuildinfo
 
 # Optional large / local QA artifacts
-maestro/screenshots/
+**/.maestro/screenshots/*
+!**/.maestro/screenshots/.gitkeep
+**/.maestro/results/
+**/.maestro/backend_test_results.md
 **/maestro-*/**
 screenshots/.tmp/
 DEPLOY.md

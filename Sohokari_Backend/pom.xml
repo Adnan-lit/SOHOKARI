@@ -119,6 +119,13 @@
             <version>3.0.3</version>
             <scope>compile</scope>
         </dependency>
+
+        <!-- Uploads, when CLOUDINARY_URL is set -->
+        <dependency>
+            <groupId>com.cloudinary</groupId>
+            <artifactId>cloudinary-http5</artifactId>
+            <version>2.8.0</version>
+        </dependency>
     </dependencies>
 
 

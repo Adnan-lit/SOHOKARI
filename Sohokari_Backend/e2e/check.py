@@ -391,6 +391,7 @@ def main():
         app, log = start("first run", env)
         check("app starts on an empty database", is_up(app))
         check("the first admin is created at startup", log_shows(log, "Created the first admin"))
+        check("the log says uploads stay on this computer", log_shows(log, "Uploads are saved on this computer"))
         admin, customer = accounts()
         customer_profile(customer)
         customer_photo = uploads(customer)
@@ -405,6 +406,9 @@ def main():
         check("no extra admin is created once one exists",
               call("POST", "/auth/login", {"email": "other@example.com", "password": OWNER_PASSWORD})[0] == 400)
         stop(app)
+
+        refuses_to_start("Cloudinary address pasted with its name", "CLOUDINARY_URL must look like",
+                         JWT_SECRET=JWT_SECRET, CLOUDINARY_URL="CLOUDINARY_URL=cloudinary://123:abc@demo")
 
         env_file()
     finally:

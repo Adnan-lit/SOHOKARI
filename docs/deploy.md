@@ -14,6 +14,7 @@ Root directory: `Sohokari_Backend`. Render builds the `Dockerfile` there.
 | `APP_FIREBASE_ENABLED` | No | `false` turns push notifications off |
 | `APP_CORS_ALLOWED_ORIGINS` | In production | Exact web origins, separated by commas. Live chat on the web needs it. Default: localhost only |
 | `OPENROUTER_API_KEY` | For the AI assistant | The app starts without it, but AI requests fail |
+| `CLOUDINARY_URL` | In production | Where uploads go: `cloudinary://<api_key>:<api_secret>@<cloud_name>`, from an API key used only by Sohokari. Without it, files are saved on the server's disk, which Render wipes on every redeploy and sleep. Set it before deploying a version that uses it |
 | `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` | Only for the first admin | Creates an admin at startup if there is none. Remove both after the first login |
 
 ## Web (Vercel)

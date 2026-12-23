@@ -34,8 +34,9 @@ class StorageConfigTest {
 
     @Test
     void refusesAddressesThatCantWork() {
+        // The last one is a secret copied from the console while it was masked
         for (String address : List.of("CLOUDINARY_URL=cloudinary://123:abc@demo", "cloudinary://123:<your_api_secret>@demo",
-                "cloudinary://123@demo", "https://api.cloudinary.com")) {
+                "cloudinary://123@demo", "https://api.cloudinary.com", "cloudinary://123:**********@demo")) {
             assertThatThrownBy(() -> config.fileStorage(address, SECRET, clock))
                     .as(address)
                     .isInstanceOf(IllegalStateException.class)

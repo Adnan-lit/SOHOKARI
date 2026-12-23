@@ -48,8 +48,9 @@ public class StorageConfig {
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException(CLOUDINARY_URL_FORMAT);
         }
+        // A real secret never has a "*": those come from copying it off the console while it was masked
         if (isBlank(cloudinary.config.cloudName) || isBlank(cloudinary.config.apiKey)
-                || isBlank(cloudinary.config.apiSecret)) {
+                || isBlank(cloudinary.config.apiSecret) || cloudinary.config.apiSecret.contains("*")) {
             throw new IllegalStateException(CLOUDINARY_URL_FORMAT);
         }
         return cloudinary;

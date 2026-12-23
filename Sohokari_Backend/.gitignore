@@ -42,8 +42,9 @@ src/main/resources/firebase-service-account.json
 *.p12
 *.jks
 
-# Runtime uploads
+# Runtime uploads, and verification documents kept on this computer (never commit them)
 uploads/
+uploads-private/
 
 # Logs
 *.log

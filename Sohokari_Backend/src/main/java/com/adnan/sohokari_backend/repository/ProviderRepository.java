@@ -49,4 +49,8 @@ public interface ProviderRepository extends MongoRepository<Provider, String> {
     // Text search (uses MongoDB text index)
     @Query("{ '$text': { '$search': ?0 } }")
     Page<Provider> findByTextSearch(String keyword, Pageable pageable);
+
+    // Providers with a document or portfolio link that matches, for DeadUploadLinkCleanup
+    @Query("{ $or: [ { nidImage: { $regex: ?0 } }, { tradeLicenseImage: { $regex: ?0 } }, { portfolio: { $regex: ?0 } } ] }")
+    List<Provider> findWithLinksMatching(String regex);
 }

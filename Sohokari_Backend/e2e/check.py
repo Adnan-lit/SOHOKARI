@@ -157,6 +157,11 @@ def relinked(link, **changes):
     return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
 
 
+def sign_in(email):
+    """Signs in with the password the checks use. Returns the access token, or None."""
+    return field(call("POST", "/auth/login", {"email": email, "password": PASSWORD})[1], "data", "accessToken")
+
+
 def field(reply, *keys):
     """reply[key][key]..., or None when the reply isn't JSON or doesn't have it."""
     for key in keys:
@@ -275,13 +280,14 @@ def provider_profile(admin, customer_photo):
     token = reply["data"]["accessToken"]
     nid = field(upload(token, JPEG, "nid.jpg")[1], "data", "url") or ""
     licence = field(upload(token, PNG, "licence.png", "image/png")[1], "data", "url") or ""
+    work_photo = field(upload(token, JPEG, "work.jpg")[1], "data", "url") or ""
     path = "/providers/me/submit-verification"
     status, reply = call("POST", path, {"nidImage": customer_photo, "tradeLicenseImage": licence}, token)
     check("provider can't send someone else's photo as a document",
           status == 400 and field(reply, "message") == UPLOAD_FIRST, f"{status} {reply}")
     check("...and that photo still loads", fetch(customer_photo)[0] == 200)
     edited = call("PUT", "/providers/me/profile",
-                  {"bio": "দক্ষ ইলেকট্রিশিয়ান, fix (urgent) jobs", "skills": ["wiring"],
+                  {"bio": "দক্ষ ইলেকট্রিশিয়ান, fix (urgent) jobs", "skills": ["wiring"], "portfolio": [work_photo],
                    "acceptedPaymentMethods": ["BKASH"], "paymentMobileNumber": "01812345678"}, token)
     submitted = call("POST", path, {"nidImage": nid, "tradeLicenseImage": licence}, token)
     check("provider can edit the profile and send documents", (edited[0], submitted[0]) == (200, 200),
@@ -341,6 +347,30 @@ def tokens(customer):
           call("POST", path, headers={"Refresh-Token": old_refresh})[0] == 200)
 
 
+def cloudinary_run(env, nid_link):
+    """Restarts with a Cloudinary address. Nothing here reaches Cloudinary: startup, the cleanup, sign-in and
+    link-building all work offline."""
+    app, log = start("cloudinary run", {**env, "CLOUDINARY_URL": "cloudinary://123:abc@demo"})
+    try:
+        check("app starts with a Cloudinary address", is_up(app))
+        check("the log says uploads go to Cloudinary", log_shows(log, "Uploads go to Cloudinary, cloud demo"))
+        check("the log counts the dead links it cleared", log_shows(
+            log, "Cleared dead upload links: profile photos 1, portfolio images 1, documents 0; "
+                 "providers sent back to UNVERIFIED 0"))
+        status, reply = call("GET", "/users/me", token=sign_in("c@example.com"))
+        check("the customer's dead photo link is cleared",
+              status == 200 and field(reply, "data", "profilePhoto") is None, f"{status} {reply}")
+        own = field(call("GET", "/providers/me", token=sign_in("p@example.com"))[1], "data") or {}
+        status, reply = call("GET", f"/providers/{own.get('providerId')}")
+        check("the provider's dead portfolio link is cleared",
+              status == 200 and field(reply, "data", "portfolio") == [], f"{status} {reply}")
+        check("the provider's sent documents stay, still waiting for review",
+              bool(own.get("nidImage")) and own.get("verificationStatus") == "PENDING_REVIEW", own)
+        check("local private links don't open in Cloudinary mode", fetch(nid_link)[0] == 404)
+    finally:
+        stop(app)
+
+
 def write_env_file(*lines):
     with open(f"{work}/.env", "w", encoding="utf-8") as file:
         file.write("\n".join(lines) + "\n")
@@ -395,7 +425,7 @@ def main():
         admin, customer = accounts()
         customer_profile(customer)
         customer_photo = uploads(customer)
-        provider_profile(admin, customer_photo)
+        nid_link = provider_profile(admin, customer_photo)
         search()
         tokens(customer)
         stop(app)
@@ -407,6 +437,7 @@ def main():
               call("POST", "/auth/login", {"email": "other@example.com", "password": OWNER_PASSWORD})[0] == 400)
         stop(app)
 
+        cloudinary_run(env, nid_link)
         refuses_to_start("Cloudinary address pasted with its name", "CLOUDINARY_URL must look like",
                          JWT_SECRET=JWT_SECRET, CLOUDINARY_URL="CLOUDINARY_URL=cloudinary://123:abc@demo")
 

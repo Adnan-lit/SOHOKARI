@@ -31,6 +31,9 @@ JWT_SECRET = secrets.token_hex(20)
 PASSWORD = secrets.token_urlsafe(12)
 OWNER, OWNER_PASSWORD = "owner@example.com", secrets.token_urlsafe(12)
 PRIVATE_FIELDS = {"email", "phone", "nidImage", "tradeLicenseImage", "paymentMobileNumber"}
+RULES = "Only JPEG, PNG or WebP images up to 4 MB can be uploaded."
+JPEG = bytes.fromhex("ffd8ffe0") + bytes(64)
+PNG = bytes.fromhex("89504e470d0a1a0a") + bytes(64)
 
 mongo_uri = os.environ.get("E2E_MONGODB_URI") or f"mongodb://127.0.0.1:{MONGO_PORT}/sohokari"
 results = []
@@ -107,7 +110,10 @@ def call(method, path, body=None, token=None, headers=None):
     if token:
         headers["Authorization"] = f"Bearer {token}"
     data = None if body is None else json.dumps(body).encode()
-    request = urllib.request.Request(API + path, method=method, headers=headers, data=data)
+    return send(urllib.request.Request(API + path, method=method, headers=headers, data=data))
+
+
+def send(request):
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             status, raw = response.status, response.read()
@@ -117,6 +123,35 @@ def call(method, path, body=None, token=None, headers=None):
         return status, json.loads(raw)
     except ValueError:
         return status, raw.decode(errors="replace")
+
+
+def upload(token, data, filename="photo.jpg", content_type="image/jpeg"):
+    """Sends one file as both apps do: multipart, in a field named "file". A dropped connection gives (None, why)."""
+    boundary = secrets.token_hex(16)
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+            f"Content-Type: {content_type}\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    request = urllib.request.Request(API + "/files/upload", method="POST", data=body, headers={
+        "Content-Type": f"multipart/form-data; boundary={boundary}", "Authorization": f"Bearer {token}"})
+    try:
+        return send(request)
+    except OSError as error:
+        return None, repr(error)
+
+
+def fetch(url):
+    """Opens a link as a browser would, with no token. Returns the status, headers and body."""
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return response.status, response.headers, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.headers, error.read()
+
+
+def field(reply, *keys):
+    """reply[key][key]..., or None when the reply isn't JSON or doesn't have it."""
+    for key in keys:
+        reply = reply.get(key) if isinstance(reply, dict) else None
+    return reply
 
 
 def answers_quickly(name, *request):
@@ -192,6 +227,32 @@ def customer_profile(customer):
                      "messageType": "TEXT"}, token)
     status, reply = call("PUT", "/bookings/b1/accept", token=token)
     check("wrong role gets 403 with a message", status == 403 and reply["message"] == "Access denied", f"{status} {reply}")
+
+
+def uploads(customer):
+    """Checks what uploads accept. Returns the link to the customer's new photo."""
+    token = customer["accessToken"]
+    status, reply = upload(token, JPEG)
+    link = field(reply, "data", "url") or ""
+    check("customer can upload a JPEG", status == 200 and link.endswith(".jpg"), f"{status} {reply}")
+    status, headers, body = fetch(link) if link else (None, {}, b"")
+    check("the photo loads as image/jpeg, marked nosniff",
+          status == 200 and headers.get("Content-Type") == "image/jpeg"
+          and headers.get("X-Content-Type-Options") == "nosniff" and body == JPEG, f"{status} {dict(headers)}")
+    status, reply = upload(token, PNG)
+    check("a PNG named photo.jpg is saved as .png",
+          status == 200 and (field(reply, "data", "url") or "").endswith(".png"), f"{status} {reply}")
+    status, reply = upload(token, b"hello, not a photo")
+    check("a text file named photo.jpg gets the upload rules",
+          status == 400 and field(reply, "message") == RULES, f"{status} {reply}")
+    status, reply = upload(token, JPEG[:4] + bytes(4 * 1024 * 1024 - 4))
+    check("a photo of exactly 4 MB is accepted", status == 200, f"{status} {reply}")
+    status, reply = upload(token, JPEG[:4] + bytes(6 * 1024 * 1024))
+    check("a 6 MB photo gets the upload rules", status == 400 and field(reply, "message") == RULES, f"{status} {reply}")
+    status, reply = call("PUT", "/users/me/profile", {"profilePhoto": link}, token)
+    check("customer can use the upload as their photo",
+          status == 200 and field(reply, "data", "profilePhoto") == link, f"{status} {reply}")
+    return link
 
 
 def provider_profile(admin):
@@ -298,6 +359,7 @@ def main():
         check("the first admin is created at startup", log_shows(log, "Created the first admin"))
         admin, customer = accounts()
         customer_profile(customer)
+        uploads(customer)
         provider_profile(admin)
         search()
         tokens(customer)

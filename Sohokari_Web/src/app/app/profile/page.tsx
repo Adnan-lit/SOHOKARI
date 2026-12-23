@@ -69,7 +69,7 @@ export default function ProfilePage() {
         </div>
         <label className="mt-4 inline-block cursor-pointer text-sm text-emerald-600 hover:underline">
           Upload photo
-          <input type="file" accept="image/*" className="hidden" onChange={onUpload} />
+          <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onUpload} />
         </label>
       </div>
 

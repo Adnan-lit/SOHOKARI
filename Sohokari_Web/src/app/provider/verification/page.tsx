@@ -33,8 +33,13 @@ export default function VerificationPage() {
     setter: (url: string) => void,
   ) => {
     if (!file) return;
-    const url = await filesApi.uploadFile(file);
-    setter(url);
+    setMsg("");
+    try {
+      const url = await filesApi.uploadFile(file);
+      setter(url);
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Upload failed");
+    }
   };
 
   return (
@@ -57,7 +62,7 @@ export default function VerificationPage() {
           NID image
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             className="mt-1 block w-full text-sm"
             onChange={(e) => void upload(e.target.files?.[0], setNidImage)}
           />
@@ -69,7 +74,7 @@ export default function VerificationPage() {
           Trade license image
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             className="mt-1 block w-full text-sm"
             onChange={(e) =>
               void upload(e.target.files?.[0], setTradeLicenseImage)

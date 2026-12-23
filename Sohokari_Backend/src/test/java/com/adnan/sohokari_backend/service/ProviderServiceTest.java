@@ -1,11 +1,14 @@
 package com.adnan.sohokari_backend.service;
 
 import com.adnan.sohokari_backend.dto.request.ProviderSearchRequest;
+import com.adnan.sohokari_backend.dto.request.SubmitVerificationRequest;
 import com.adnan.sohokari_backend.dto.response.ProviderProfileResponse;
+import com.adnan.sohokari_backend.exception.BadRequestException;
 import com.adnan.sohokari_backend.exception.ResourceNotFoundException;
 import com.adnan.sohokari_backend.model.PaymentMethod;
 import com.adnan.sohokari_backend.model.Provider;
 import com.adnan.sohokari_backend.model.User;
+import com.adnan.sohokari_backend.model.VerificationStatus;
 import com.adnan.sohokari_backend.repository.ProviderRepository;
 import com.adnan.sohokari_backend.repository.UserRepository;
 import org.bson.Document;
@@ -24,7 +27,9 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,6 +39,7 @@ class ProviderServiceTest {
     @Mock ProviderRepository providers;
     @Mock UserRepository users;
     @Mock MongoTemplate mongoTemplate;
+    @Mock FileService files;
     @InjectMocks ProviderService service;
 
     @Test
@@ -76,10 +82,43 @@ class ProviderServiceTest {
         when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
         when(providers.findByUserId("u1")).thenReturn(Optional.of(provider()));
 
+        when(files.documentLink("/uploads/nid.jpg")).thenReturn("https://link/nid");
+        when(files.documentLink("/uploads/license.jpg")).thenReturn("https://link/licence");
+
         ProviderProfileResponse profile = service.getMyProfile("p@example.com");
 
         assertThat(profile.getEmail()).isEqualTo("p@example.com");
         assertThat(profile.getPaymentMobileNumber()).isEqualTo("01812345678");
+        assertThat(profile.getNidImage()).isEqualTo("https://link/nid");
+        assertThat(profile.getTradeLicenseImage()).isEqualTo("https://link/licence");
+    }
+
+    @Test
+    void submittingStoresPrivateReferencesAndWaitsForReview() {
+        when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
+        when(providers.findByUserId("u1")).thenReturn(Optional.of(provider()));
+        when(files.makeDocumentsPrivate("u1", "a", "b")).thenReturn(List.of("private:pa.jpg", "private:pb.png"));
+
+        service.submitVerification("p@example.com", verification("a", "b"));
+
+        ArgumentCaptor<Provider> saved = ArgumentCaptor.forClass(Provider.class);
+        verify(providers).save(saved.capture());
+        assertThat(saved.getValue().getNidImage()).isEqualTo("private:pa.jpg");
+        assertThat(saved.getValue().getTradeLicenseImage()).isEqualTo("private:pb.png");
+        assertThat(saved.getValue().getVerificationStatus()).isEqualTo(VerificationStatus.PENDING_REVIEW);
+    }
+
+    @Test
+    void refusedDocumentsLeaveTheProviderUnchanged() {
+        when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
+        when(providers.findByUserId("u1")).thenReturn(Optional.of(provider()));
+        when(files.makeDocumentsPrivate("u1", "a", "theirs"))
+                .thenThrow(new BadRequestException(FileService.UPLOAD_FIRST));
+
+        assertThatThrownBy(() -> service.submitVerification("p@example.com", verification("a", "theirs")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(FileService.UPLOAD_FIRST);
+        verify(providers, never()).save(any());
     }
 
     @Test
@@ -130,6 +169,13 @@ class ProviderServiceTest {
         user.setEmail("p@example.com");
         user.setPhone("01712345678");
         return user;
+    }
+
+    private static SubmitVerificationRequest verification(String nid, String licence) {
+        SubmitVerificationRequest req = new SubmitVerificationRequest();
+        req.setNidImage(nid);
+        req.setTradeLicenseImage(licence);
+        return req;
     }
 
     private static Provider provider() {

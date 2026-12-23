@@ -32,6 +32,7 @@ PASSWORD = secrets.token_urlsafe(12)
 OWNER, OWNER_PASSWORD = "owner@example.com", secrets.token_urlsafe(12)
 PRIVATE_FIELDS = {"email", "phone", "nidImage", "tradeLicenseImage", "paymentMobileNumber"}
 RULES = "Only JPEG, PNG or WebP images up to 4 MB can be uploaded."
+UPLOAD_FIRST = "Upload both documents from this account first, then send them."
 JPEG = bytes.fromhex("ffd8ffe0") + bytes(64)
 PNG = bytes.fromhex("89504e470d0a1a0a") + bytes(64)
 
@@ -139,12 +140,21 @@ def upload(token, data, filename="photo.jpg", content_type="image/jpeg"):
 
 
 def fetch(url):
-    """Opens a link as a browser would, with no token. Returns the status, headers and body."""
+    """Opens a link as a browser would, with no token. Returns the status, headers and body; no link gives None."""
+    if not (url or "").startswith("http"):
+        return None, {}, b""
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
             return response.status, response.headers, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.headers, error.read()
+
+
+def relinked(link, **changes):
+    """The link with some of its query values changed."""
+    parts = urllib.parse.urlsplit(link)
+    query = {**dict(urllib.parse.parse_qsl(parts.query)), **changes}
+    return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
 
 
 def field(reply, *keys):
@@ -255,31 +265,55 @@ def uploads(customer):
     return link
 
 
-def provider_profile(admin):
+def provider_profile(admin, customer_photo):
+    """Checks a provider's profile and verification documents. Returns the provider's expiring link to their NID."""
     status, reply = call("POST", "/auth/register/provider",
                          {"name": "Karim", "email": "p@example.com", "password": PASSWORD, "phone": "01812345678",
                           "nid": "1234567890", "tradeLicense": "TL-1", "serviceCategory": "ELECTRICIAN",
                           "longitude": 90.4, "latitude": 23.8})
     check("provider can sign up", status == 200, f"{status} {reply}")
     token = reply["data"]["accessToken"]
+    nid = field(upload(token, JPEG, "nid.jpg")[1], "data", "url") or ""
+    licence = field(upload(token, PNG, "licence.png", "image/png")[1], "data", "url") or ""
+    path = "/providers/me/submit-verification"
+    status, reply = call("POST", path, {"nidImage": customer_photo, "tradeLicenseImage": licence}, token)
+    check("provider can't send someone else's photo as a document",
+          status == 400 and field(reply, "message") == UPLOAD_FIRST, f"{status} {reply}")
+    check("...and that photo still loads", fetch(customer_photo)[0] == 200)
     edited = call("PUT", "/providers/me/profile",
                   {"bio": "দক্ষ ইলেকট্রিশিয়ান, fix (urgent) jobs", "skills": ["wiring"],
                    "acceptedPaymentMethods": ["BKASH"], "paymentMobileNumber": "01812345678"}, token)
-    submitted = call("POST", "/providers/me/submit-verification",
-                     {"nidImage": "/uploads/nid.jpg", "tradeLicenseImage": "/uploads/tl.jpg"}, token)
+    submitted = call("POST", path, {"nidImage": nid, "tradeLicenseImage": licence}, token)
     check("provider can edit the profile and send documents", (edited[0], submitted[0]) == (200, 200),
           f"{edited} {submitted}")
+    # A missing upload gets 403, not 404: Spring forwards it to /error, which the security rules close to visitors
+    gone = [fetch(nid)[0], fetch(licence)[0]]
+    check("the documents' upload links stop working", all(status in (403, 404) for status in gone), gone)
 
     own = call("GET", "/providers/me", token=token)[1]["data"]
-    check("provider sees their own private fields", all(own[field] for field in PRIVATE_FIELDS),
-          {field: bool(own[field]) for field in PRIVATE_FIELDS})
+    check("provider sees their own private fields", all(own[name] for name in PRIVATE_FIELDS),
+          {name: bool(own[name]) for name in PRIVATE_FIELDS})
+    link = own.get("nidImage") or ""
+    status, headers, body = fetch(link)
+    check("the provider's link opens their NID image",
+          status == 200 and body == JPEG and "no-store" in headers.get("Cache-Control", ""), f"{status} {link}")
+    query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(link).query))
+    signature = query.get("signature", "")
+    changed = ("B" if signature.startswith("A") else "A") + signature[1:]
+    check("a link with a changed signature gets 403", fetch(relinked(link, signature=changed))[0] == 403)
+    check("a link with a later expiry gets 403",
+          fetch(relinked(link, expires=int(query.get("expires", 0)) + 60))[0] == 403)
     status, reply = call("GET", "/providers/" + own["providerId"])
     check("public profile hides the five private fields", status == 200 and reply["data"]["name"] == "Karim"
           and reply["data"]["acceptedPaymentMethods"] == ["BKASH"]
-          and not any(reply["data"].get(field) for field in PRIVATE_FIELDS), status)
+          and not any(reply["data"].get(name) for name in PRIVATE_FIELDS), status)
     pending = call("GET", "/admin/verifications/pending", token=admin)[1]["data"]
-    check("admin sees the documents to verify", [p["nidImage"] for p in pending] == ["/uploads/nid.jpg"], pending)
+    check("admin's link opens the NID image", len(pending) == 1 and fetch(pending[0]["nidImage"])[2] == JPEG, pending)
+    status, reply = call("POST", path, {"nidImage": nid, "tradeLicenseImage": licence}, token)
+    check("sending the same documents again is harmless",
+          status == 200 and fetch(field(reply, "data", "nidImage"))[2] == JPEG, f"{status} {reply}")
     check("unknown provider is 404", call("GET", "/providers/000000000000000000000000")[0] == 404)
+    return link
 
 
 def search():
@@ -359,8 +393,8 @@ def main():
         check("the first admin is created at startup", log_shows(log, "Created the first admin"))
         admin, customer = accounts()
         customer_profile(customer)
-        uploads(customer)
-        provider_profile(admin)
+        customer_photo = uploads(customer)
+        provider_profile(admin, customer_photo)
         search()
         tokens(customer)
         stop(app)

@@ -31,6 +31,7 @@ public class ProviderService {
     private final ProviderRepository providerRepository;
     private final UserRepository userRepository;
     private final MongoTemplate mongoTemplate;
+    private final FileService fileService;
 
     // Anyone can call this, signed in or not: leave out contact, ID and payment details
     public ProviderProfileResponse getPublicProfile(String providerId) {
@@ -115,8 +116,11 @@ public class ProviderService {
         Provider provider = providerRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new BadRequestException("Provider profile not found"));
 
-        provider.setNidImage(req.getNidImage());
-        provider.setTradeLicenseImage(req.getTradeLicenseImage());
+        // Refuses links this provider didn't upload, and moves the two images out of public reach
+        List<String> documents = fileService.makeDocumentsPrivate(
+                user.getId(), req.getNidImage(), req.getTradeLicenseImage());
+        provider.setNidImage(documents.get(0));
+        provider.setTradeLicenseImage(documents.get(1));
         provider.setVerificationStatus(com.adnan.sohokari_backend.model.VerificationStatus.PENDING_REVIEW);
         provider.setUpdatedAt(java.time.LocalDateTime.now());
         
@@ -216,9 +220,9 @@ public class ProviderService {
         res.setTotalReviews(provider.getTotalReviews());
         res.setIsAvailable(provider.getIsAvailable());
         res.setNidVerified(provider.getNidVerified());
-        res.setNidImage(provider.getNidImage());
+        res.setNidImage(fileService.documentLink(provider.getNidImage()));
         res.setTradeLicenseVerified(provider.getTradeLicenseVerified());
-        res.setTradeLicenseImage(provider.getTradeLicenseImage());
+        res.setTradeLicenseImage(fileService.documentLink(provider.getTradeLicenseImage()));
         res.setVerificationStatus(provider.getVerificationStatus());
         res.setBadges(provider.getBadges());
         res.setPortfolio(provider.getPortfolio());

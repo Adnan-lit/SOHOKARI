@@ -6,6 +6,7 @@ import com.adnan.sohokari_backend.model.User;
 import com.adnan.sohokari_backend.repository.FileUploadRepository;
 import com.adnan.sohokari_backend.repository.UserRepository;
 import com.adnan.sohokari_backend.storage.FileStorage;
+import com.adnan.sohokari_backend.storage.StorageException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,8 +23,11 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -98,6 +102,103 @@ class FileServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage(FileService.UPLOAD_RULES);
         verifyNoInteractions(storage, uploads);
+    }
+
+    @Test
+    void movesBothOwnUploadsAndReturnsPrivateReferences() {
+        FileUpload a = own("a", "ka.jpg");
+        FileUpload b = own("b", "kb.png");
+        when(uploads.findByUrl("a")).thenReturn(Optional.of(a));
+        when(uploads.findByUrl("b")).thenReturn(Optional.of(b));
+        when(storage.makePrivate("ka.jpg")).thenReturn("pa.jpg");
+        when(storage.makePrivate("kb.png")).thenReturn("pb.png");
+
+        assertThat(service.makeDocumentsPrivate("u1", "a", "b")).containsExactly("private:pa.jpg", "private:pb.png");
+        assertThat(a.getPrivateKey()).isEqualTo("pa.jpg");
+        assertThat(b.getPrivateKey()).isEqualTo("pb.png");
+        verify(uploads).save(a);
+        verify(uploads).save(b);
+    }
+
+    @Test
+    void refusesSomeoneElsesUploadBeforeMovingAnything() {
+        when(uploads.findByUrl("a")).thenReturn(Optional.of(own("a", "ka.jpg")));
+        when(uploads.findByUrl("b")).thenReturn(Optional.of(theirs("b", "kb.png")));
+
+        assertThatThrownBy(() -> service.makeDocumentsPrivate("u1", "a", "b"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(FileService.UPLOAD_FIRST);
+        verify(storage, never()).makePrivate(any());
+    }
+
+    @Test
+    void refusesUnknownOrMissingLinks() {
+        when(uploads.findByUrl("a")).thenReturn(Optional.of(own("a", "ka.jpg")));
+        when(uploads.findByUrl("nope")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.makeDocumentsPrivate("u1", "a", "nope"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(FileService.UPLOAD_FIRST);
+        assertThatThrownBy(() -> service.makeDocumentsPrivate("u1", "a", null))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(FileService.UPLOAD_FIRST);
+        verify(storage, never()).makePrivate(any());
+    }
+
+    @Test
+    void refusesTheSameUploadForBothDocuments() {
+        // Without the check, the second move would find the file already gone and answer "try again later"
+        lenient().when(uploads.findByUrl("a"))
+                .thenReturn(Optional.of(own("a", "ka.jpg")), Optional.of(own("a", "ka.jpg")));
+        lenient().when(storage.makePrivate("ka.jpg"))
+                .thenReturn("pa.jpg").thenThrow(new StorageException("already moved", null));
+
+        assertThatThrownBy(() -> service.makeDocumentsPrivate("u1", "a", "a"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(FileService.UPLOAD_FIRST);
+        verify(storage, never()).makePrivate(any());
+    }
+
+    @Test
+    void retryAfterAHalfFinishedSubmitMovesOnlyWhatIsLeft() {
+        FileUpload a = own("a", "ka.jpg");
+        a.setPrivateKey("pa.jpg");
+        when(uploads.findByUrl("a")).thenReturn(Optional.of(a));
+        when(uploads.findByUrl("b")).thenReturn(Optional.of(own("b", "kb.png")));
+        when(storage.makePrivate("kb.png")).thenReturn("pb.png");
+
+        assertThat(service.makeDocumentsPrivate("u1", "a", "b")).containsExactly("private:pa.jpg", "private:pb.png");
+        verify(storage, never()).makePrivate("ka.jpg");
+    }
+
+    @Test
+    void documentLinkMakesATenMinuteLinkForPrivateReferences() {
+        when(storage.temporaryLink("pa.jpg", NOW.plus(FileService.LINK_LIFETIME))).thenReturn("https://link/pa");
+
+        assertThat(service.documentLink("private:pa.jpg")).isEqualTo("https://link/pa");
+    }
+
+    @Test
+    void documentLinkLeavesOldValuesAlone() {
+        assertThat(service.documentLink("https://old/x.jpg")).isEqualTo("https://old/x.jpg");
+        assertThat(service.documentLink(null)).isNull();
+        verifyNoInteractions(storage);
+    }
+
+    private static FileUpload own(String url, String key) {
+        return record(url, key, "u1");
+    }
+
+    private static FileUpload theirs(String url, String key) {
+        return record(url, key, "u2");
+    }
+
+    private static FileUpload record(String url, String key, String owner) {
+        FileUpload upload = new FileUpload();
+        upload.setUrl(url);
+        upload.setStorageKey(key);
+        upload.setOwnerUserId(owner);
+        return upload;
     }
 
     private static User user() {

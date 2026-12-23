@@ -84,8 +84,9 @@ class CloudinaryFileStorageTest {
         ArgumentCaptor<Map> options = ArgumentCaptor.forClass(Map.class);
         verify(uploader).rename(eq("sohokari/files/k"),
                 eq("sohokari/documents/" + key.substring(0, key.length() - ".jpg".length())), options.capture());
+        // "authenticated", not "private": Cloudinary serves resized copies of private files without a signature
         assertThat(options.getValue()).isEqualTo(Map.of(
-                "type", "upload", "to_type", "private", "invalidate", true,
+                "type", "upload", "to_type", "authenticated", "invalidate", true,
                 "resource_type", "image", "return_error", true));
 
         when(uploader.rename(anyString(), anyString(), anyMap()))
@@ -104,7 +105,7 @@ class CloudinaryFileStorageTest {
         assertThat(query)
                 .containsEntry("public_id", "sohokari/documents/p")
                 .containsEntry("format", "jpg")
-                .containsEntry("type", "private")
+                .containsEntry("type", "authenticated")
                 .containsEntry("expires_at", "1800000000");
         assertThat(query.get("signature")).isNotBlank();
         assertThat(link).doesNotContain("s3cr3tvalue");

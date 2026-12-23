@@ -13,8 +13,9 @@ import java.util.UUID;
 
 /**
  * Keeps files on Cloudinary. Public files go to sohokari/files and load from Cloudinary's CDN. Private
- * documents are renamed into sohokari/documents with the "private" delivery type, so only a signed
- * download link that expires opens them.
+ * documents are renamed into sohokari/documents with the "authenticated" delivery type, so only a signed
+ * download link that expires opens them. Not "private": Cloudinary serves resized copies of private
+ * files to anyone, unless the whole account turns on Strict Transformations.
  */
 @Slf4j
 public class CloudinaryFileStorage implements FileStorage {
@@ -67,7 +68,7 @@ public class CloudinaryFileStorage implements FileStorage {
             result = cloudinary.uploader().rename(
                     PUBLIC_FOLDER + "/" + baseName(key), PRIVATE_FOLDER + "/" + baseName(privateKey), ObjectUtils.asMap(
                             "type", "upload",
-                            "to_type", "private",
+                            "to_type", "authenticated",
                             "invalidate", true,
                             "resource_type", "image",
                             "return_error", true));
@@ -85,7 +86,7 @@ public class CloudinaryFileStorage implements FileStorage {
     public String temporaryLink(String privateKey, Instant expiresAt) {
         try {
             return cloudinary.privateDownload(PRIVATE_FOLDER + "/" + baseName(privateKey), extension(privateKey),
-                    Map.of("type", "private", "expires_at", expiresAt.getEpochSecond(), "resource_type", "image"));
+                    Map.of("type", "authenticated", "expires_at", expiresAt.getEpochSecond(), "resource_type", "image"));
         } catch (Exception e) {
             throw new StorageException("Could not make a link to " + privateKey, e);
         }

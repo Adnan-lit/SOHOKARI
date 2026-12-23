@@ -116,11 +116,15 @@ public class ProviderService {
         Provider provider = providerRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new BadRequestException("Provider profile not found"));
 
-        // Refuses links this provider didn't upload, and moves the two images out of public reach
-        List<String> documents = fileService.makeDocumentsPrivate(
-                user.getId(), req.getNidImage(), req.getTradeLicenseImage());
+        // The NID is required; the trade licence is optional, and the mobile app sends "" when it's skipped.
+        // Refuses links this provider didn't upload, and moves the images out of public reach.
+        String licence = req.getTradeLicenseImage();
+        boolean hasLicence = licence != null && !licence.isBlank();
+        List<String> documents = hasLicence
+                ? fileService.makeDocumentsPrivate(user.getId(), req.getNidImage(), licence)
+                : fileService.makeDocumentsPrivate(user.getId(), req.getNidImage());
         provider.setNidImage(documents.get(0));
-        provider.setTradeLicenseImage(documents.get(1));
+        provider.setTradeLicenseImage(hasLicence ? documents.get(1) : null);
         provider.setVerificationStatus(com.adnan.sohokari_backend.model.VerificationStatus.PENDING_REVIEW);
         provider.setUpdatedAt(java.time.LocalDateTime.now());
         

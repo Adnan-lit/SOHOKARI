@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -106,6 +107,24 @@ class ProviderServiceTest {
         assertThat(saved.getValue().getNidImage()).isEqualTo("private:pa.jpg");
         assertThat(saved.getValue().getTradeLicenseImage()).isEqualTo("private:pb.png");
         assertThat(saved.getValue().getVerificationStatus()).isEqualTo(VerificationStatus.PENDING_REVIEW);
+    }
+
+    @Test
+    void aSkippedLicenceIsFineAndOnlyTheNidMoves() {
+        when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
+        when(files.makeDocumentsPrivate("u1", "a")).thenReturn(List.of("private:pa.jpg"));
+
+        // The mobile app labels the licence optional and sends "" when the provider skips it
+        for (String skipped : Arrays.asList("", "  ", null)) {
+            Provider provider = provider();
+            when(providers.findByUserId("u1")).thenReturn(Optional.of(provider));
+
+            service.submitVerification("p@example.com", verification("a", skipped));
+
+            assertThat(provider.getNidImage()).as("licence %s", skipped).isEqualTo("private:pa.jpg");
+            assertThat(provider.getTradeLicenseImage()).as("licence %s", skipped).isNull();
+            assertThat(provider.getVerificationStatus()).isEqualTo(VerificationStatus.PENDING_REVIEW);
+        }
     }
 
     @Test

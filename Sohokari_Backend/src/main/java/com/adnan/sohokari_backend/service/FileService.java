@@ -28,7 +28,7 @@ public class FileService {
     // The size limit itself is spring.servlet.multipart.max-file-size in application.properties
     public static final String UPLOAD_RULES = "Only JPEG, PNG or WebP images up to 4 MB can be uploaded.";
     public static final String STORAGE_DOWN = "Files can't be saved right now. Try again in a few minutes.";
-    public static final String UPLOAD_FIRST = "Upload both documents from this account first, then send them.";
+    public static final String UPLOAD_FIRST = "Upload the documents from this account first, then send them.";
     public static final Duration LINK_LIFETIME = Duration.ofMinutes(10);
 
     // How a provider's document fields mark a file in private storage: "private:<key>"

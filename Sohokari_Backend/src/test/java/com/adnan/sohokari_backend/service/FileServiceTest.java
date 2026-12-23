@@ -142,6 +142,10 @@ class FileServiceTest {
         assertThatThrownBy(() -> service.makeDocumentsPrivate("u1", "a", null))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage(FileService.UPLOAD_FIRST);
+        // The NID is never optional: a blank one is refused like a missing one
+        assertThatThrownBy(() -> service.makeDocumentsPrivate("u1", "  "))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(FileService.UPLOAD_FIRST);
         verify(storage, never()).makePrivate(any());
     }
 

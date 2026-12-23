@@ -32,7 +32,7 @@ PASSWORD = secrets.token_urlsafe(12)
 OWNER, OWNER_PASSWORD = "owner@example.com", secrets.token_urlsafe(12)
 PRIVATE_FIELDS = {"email", "phone", "nidImage", "tradeLicenseImage", "paymentMobileNumber"}
 RULES = "Only JPEG, PNG or WebP images up to 4 MB can be uploaded."
-UPLOAD_FIRST = "Upload both documents from this account first, then send them."
+UPLOAD_FIRST = "Upload the documents from this account first, then send them."
 JPEG = bytes.fromhex("ffd8ffe0") + bytes(64)
 PNG = bytes.fromhex("89504e470d0a1a0a") + bytes(64)
 
@@ -286,6 +286,11 @@ def provider_profile(admin, customer_photo):
     check("provider can't send someone else's photo as a document",
           status == 400 and field(reply, "message") == UPLOAD_FIRST, f"{status} {reply}")
     check("...and that photo still loads", fetch(customer_photo)[0] == 200)
+    first_nid = field(upload(token, JPEG, "nid.jpg")[1], "data", "url") or ""
+    status, reply = call("POST", path, {"nidImage": first_nid, "tradeLicenseImage": ""}, token)
+    check("provider can send verification without the optional licence, as the mobile app does",
+          status == 200 and field(reply, "data", "tradeLicenseImage") is None
+          and fetch(field(reply, "data", "nidImage"))[2] == JPEG, f"{status} {reply}")
     edited = call("PUT", "/providers/me/profile",
                   {"bio": "দক্ষ ইলেকট্রিশিয়ান, fix (urgent) jobs", "skills": ["wiring"], "portfolio": [work_photo],
                    "acceptedPaymentMethods": ["BKASH"], "paymentMobileNumber": "01812345678"}, token)

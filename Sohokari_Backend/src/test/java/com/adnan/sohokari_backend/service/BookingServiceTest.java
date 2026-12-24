@@ -1,5 +1,6 @@
 package com.adnan.sohokari_backend.service;
 
+import com.adnan.sohokari_backend.dto.request.CancelBookingRequest;
 import com.adnan.sohokari_backend.dto.request.CreateBookingRequest;
 import com.adnan.sohokari_backend.dto.response.BookingResponse;
 import com.adnan.sohokari_backend.exception.BadRequestException;
@@ -148,5 +149,15 @@ class BookingServiceTest {
         assertThatThrownBy(() -> service.createBooking("c1@example.com", req))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage("Scheduled date/time must be in the future");
+    }
+
+    @Test
+    void reviewedBookingCannotBeCancelled() {
+        booking.setStatus(BookingStatus.REVIEWED);
+
+        assertThatThrownBy(() -> service.cancelBooking("c1@example.com", "b1", new CancelBookingRequest()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Cannot cancel a REVIEWED booking");
+        verify(bookings, never()).save(any());
     }
 }

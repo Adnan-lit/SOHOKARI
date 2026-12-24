@@ -34,7 +34,7 @@ public class PaymentService {
             throw new BadRequestException("Not authorized to create payment for this booking");
         }
 
-        if (booking.getStatus() != BookingStatus.COMPLETED) {
+        if (booking.getStatus() == null || !booking.getStatus().isCompletedLike()) {
             throw new BadRequestException("Payment can only be created for completed bookings");
         }
 

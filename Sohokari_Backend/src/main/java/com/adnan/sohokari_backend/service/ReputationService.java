@@ -40,8 +40,8 @@ public class ReputationService {
             // ── 2. Completion rate ─────────────────────────────────────────
             long totalBookings  = bookingRepository.countByProviderIdAndStatus(
                     providerId, null);   // we'll count all non-cancelled
-            long completed      = bookingRepository.countByProviderIdAndStatus(
-                    providerId, BookingStatus.COMPLETED);
+            long completed      = bookingRepository.countByProviderIdAndStatusIn(
+                    providerId, BookingStatus.COMPLETED_LIKE);
             long cancelled      = bookingRepository.countByProviderIdAndStatus(
                     providerId, BookingStatus.CANCELLED);
             long totalAttempted = completed + cancelled;
@@ -193,8 +193,8 @@ public class ReputationService {
         Provider provider = providerRepository.findById(providerId)
                 .orElseThrow(() -> new BadRequestException("Provider not found"));
 
-        long completed = bookingRepository.countByProviderIdAndStatus(
-                providerId, BookingStatus.COMPLETED);
+        long completed = bookingRepository.countByProviderIdAndStatusIn(
+                providerId, BookingStatus.COMPLETED_LIKE);
         long cancelled = bookingRepository.countByProviderIdAndStatus(
                 providerId, BookingStatus.CANCELLED);
         long totalAttempted = completed + cancelled;

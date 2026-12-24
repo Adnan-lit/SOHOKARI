@@ -27,7 +27,7 @@ public class ActivityService {
             String cId = user.getId();
             res.setTotalBookings(bookingRepository.countByCustomerId(cId));
             res.setCompletedBookings(bookingRepository
-                    .countByCustomerIdAndStatus(cId, BookingStatus.COMPLETED));
+                    .countByCustomerIdAndStatusIn(cId, BookingStatus.COMPLETED_LIKE));
             res.setCancelledBookings(bookingRepository
                     .countByCustomerIdAndStatus(cId, BookingStatus.CANCELLED));
             res.setPendingBookings(
@@ -44,7 +44,7 @@ public class ActivityService {
 
             res.setTotalBookings(bookingRepository.countByProviderId(pId));
             res.setCompletedBookings(bookingRepository
-                    .countByProviderIdAndStatus(pId, BookingStatus.COMPLETED));
+                    .countByProviderIdAndStatusIn(pId, BookingStatus.COMPLETED_LIKE));
             res.setCancelledBookings(bookingRepository
                     .countByProviderIdAndStatus(pId, BookingStatus.CANCELLED));
             res.setPendingBookings(bookingRepository

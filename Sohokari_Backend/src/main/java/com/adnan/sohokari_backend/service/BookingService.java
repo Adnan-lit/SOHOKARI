@@ -241,7 +241,7 @@ public class BookingService {
             throw new BadRequestException("Not authorized to cancel this booking");
         }
 
-        if (booking.getStatus() == BookingStatus.COMPLETED
+        if (booking.getStatus().isCompletedLike()
                 || booking.getStatus() == BookingStatus.CANCELLED
                 || booking.getStatus() == BookingStatus.REJECTED) {
             throw new BadRequestException("Cannot cancel a " + booking.getStatus() + " booking");

@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.repository.Query;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,12 +35,13 @@ public interface BookingRepository extends MongoRepository<Booking, String> {
 
     // For badge/reputation calculations
     long countByProviderIdAndStatus(String providerId, BookingStatus status);
-    
-    // For earnings calculation
-    long countByProviderIdAndStatusAndUpdatedAtAfter(String providerId, BookingStatus status, java.time.LocalDateTime date);
+
+    // Completed jobs are COMPLETED or REVIEWED: pass BookingStatus.COMPLETED_LIKE
+    long countByProviderIdAndStatusIn(String providerId, Collection<BookingStatus> statuses);
+    long countByCustomerIdAndStatusIn(String customerId, Collection<BookingStatus> statuses);
 
     // Check if customer booked this provider (for verified review)
-    @Query("{ 'customerId': ?0, 'providerId': ?1, 'status': 'COMPLETED' }")
+    @Query("{ 'customerId': ?0, 'providerId': ?1, 'status': { $in: ['COMPLETED', 'REVIEWED'] } }")
     List<Booking> findCompletedBookingsByCustomerAndProvider(
             String customerId, String providerId);
 
@@ -47,7 +49,7 @@ public interface BookingRepository extends MongoRepository<Booking, String> {
     Optional<Booking> findByIdAndStatus(String id, BookingStatus status);
 
     // For FAST_RESPONDER badge calculation
-    @Query("{ 'providerId': ?0, 'status': { $in: ['ACCEPTED', 'REJECTED', 'COMPLETED'] }, " +
+    @Query("{ 'providerId': ?0, 'status': { $in: ['ACCEPTED', 'IN_PROGRESS', 'REJECTED', 'COMPLETED', 'REVIEWED'] }, " +
             "'respondedAt': { $exists: true } }")
     List<Booking> findRespondedBookings(String providerId);
 

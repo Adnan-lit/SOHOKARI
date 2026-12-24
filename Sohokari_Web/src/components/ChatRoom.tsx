@@ -7,14 +7,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Client } from "@stomp/stompjs";
 import { chatApi, type ChatMessageResponse } from "@/api/chat";
 import { bookingsApi } from "@/api/bookings";
-import { chatPartnerId, mergeIncoming } from "@/lib/chat";
+import { chatPartnerId, mergeIncoming, chatTitle } from "@/lib/chat";
 import { createStompClient } from "@/lib/stomp";
 import { useAuthStore } from "@/store/authStore";
 
 function ChatRoomInner() {
   const { bookingId } = useParams<{ bookingId: string }>();
   const params = useSearchParams();
-  const { userId } = useAuthStore();
+  const { userId, role } = useAuthStore();
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [live, setLive] = useState<ChatMessageResponse[]>([]);
@@ -102,7 +102,13 @@ function ChatRoomInner() {
   return (
     <div className="mx-auto flex h-[calc(100vh-6rem)] max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-200 px-4 py-3 font-semibold">
-        Chat · {booking.data?.providerName ?? booking.data?.customerName ?? bookingId}
+        Chat ·{" "}
+        {chatTitle(
+          booking.data,
+          role,
+          bookingId,
+          conversations.data?.find((c) => c.bookingId === bookingId)?.otherUserName,
+        )}
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {allMessages.map((m) => {

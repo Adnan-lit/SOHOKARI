@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { chatPartnerId, mergeIncoming } from "./chat";
+import { chatPartnerId, chatTitle, mergeIncoming } from "./chat";
 
 const booking = { customerId: "c1", providerUserId: "pu1" };
 
@@ -41,4 +41,19 @@ it("mergeIncoming ignores another chat's message", () => {
 it("mergeIncoming ignores a message it already has", () => {
   const list = [msg("m1")];
   expect(mergeIncoming(list, msg("m1"), "b1")).toBe(list);
+});
+
+const names = { providerName: "Karim Electric", customerName: "Rahim" };
+
+it("a customer's chat is titled with the provider's name", () => {
+  expect(chatTitle(names, "CUSTOMER", "b1")).toBe("Karim Electric");
+});
+
+it("a provider's chat is titled with the customer's name, not their own", () => {
+  expect(chatTitle(names, "PROVIDER", "b1")).toBe("Rahim");
+});
+
+it("falls back to the conversation's name, then the id, while the booking is missing", () => {
+  expect(chatTitle(undefined, "PROVIDER", "b1", "Rahim")).toBe("Rahim");
+  expect(chatTitle(undefined, "CUSTOMER", "b1")).toBe("b1");
 });

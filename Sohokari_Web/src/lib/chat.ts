@@ -33,3 +33,14 @@ export function mergeIncoming<T extends { messageId: string; bookingId: string }
   if (list.some((m) => m.messageId === incoming.messageId)) return list;
   return [...list, incoming];
 }
+
+/** The chat's heading: the other person's name, so a provider sees the customer's and a customer the provider's. */
+export function chatTitle(
+  booking: { providerName?: string | null; customerName?: string | null } | undefined,
+  role: string | null | undefined,
+  fallbackId: string,
+  conversationName?: string | null,
+): string {
+  const other = role === "PROVIDER" ? booking?.customerName : booking?.providerName;
+  return other || conversationName || fallbackId;
+}

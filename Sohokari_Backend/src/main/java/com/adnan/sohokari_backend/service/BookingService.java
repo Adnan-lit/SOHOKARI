@@ -7,12 +7,16 @@ import com.adnan.sohokari_backend.dto.request.CreateBookingRequest;
 import com.adnan.sohokari_backend.dto.response.BookingResponse;
 import com.adnan.sohokari_backend.model.*;
 import com.adnan.sohokari_backend.repository.*;
+import com.adnan.sohokari_backend.util.DhakaTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,6 +29,9 @@ public class BookingService {
     private final FcmService fcmService;
     private final RecommendationService recommendationService;
     private final AuditService auditService;
+    private final Clock clock;
+
+    private static final DateTimeFormatter START_FROM = DateTimeFormatter.ofPattern("HH:mm 'on' d MMM", Locale.ENGLISH);
 
     // ── Create booking ────────────────────────────────────────────────────
 
@@ -47,7 +54,7 @@ public class BookingService {
         // Ensure scheduled date+time is not in the past
         LocalDateTime scheduledAt = LocalDateTime.of(
                 req.getScheduledDate(), req.getScheduledTime());
-        if (scheduledAt.isBefore(LocalDateTime.now())) {
+        if (scheduledAt.isBefore(DhakaTime.now(clock))) {
             throw new BadRequestException("Scheduled date/time must be in the future");
         }
 
@@ -160,12 +167,30 @@ public class BookingService {
             throw new BadRequestException("Only ACCEPTED bookings can be started");
         }
 
+        // A job can start from one hour before its booked time, in Dhaka time.
+        if (booking.getScheduledDate() != null && booking.getScheduledTime() != null) {
+            LocalDateTime earliest = LocalDateTime.of(booking.getScheduledDate(), booking.getScheduledTime())
+                    .minusHours(1);
+            if (DhakaTime.now(clock).isBefore(earliest)) {
+                throw new BadRequestException("You can start this job from " + earliest.format(START_FROM)
+                        + ", one hour before its booked time.");
+            }
+        }
+
         booking.setStatus(BookingStatus.IN_PROGRESS);
         booking.setStartedAt(LocalDateTime.now());
         booking.setUpdatedAt(LocalDateTime.now());
         bookingRepository.save(booking);
 
-        return buildResponse(booking);
+        BookingResponse res = buildResponse(booking);
+        fcmService.sendNotification(
+                booking.getCustomerId(),
+                "Service started 🛠️",
+                res.getProviderName() + " has started your service.",
+                Notification.NotificationType.BOOKING_STARTED,
+                booking.getId()
+        );
+        return res;
     }
 
     public BookingResponse completeService(String providerEmail, String bookingId) {

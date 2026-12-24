@@ -1,5 +1,5 @@
 package com.adnan.sohokari_backend.config;
-import com.mongodb.MongoCommandException;
+import com.mongodb.MongoServerException;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.IndexOptions;
@@ -138,14 +138,15 @@ public class MongoConfig {
         );
     }
 
-    // The server refused this one index (a clash with an existing index, or duplicate values under a unique one):
-    // log it and build the rest. Anything else, like an unreachable database, still stops startup.
+    // The server refused this one index: log it and build the rest. A clash with an existing index arrives as a
+    // MongoCommandException, duplicate values under a unique index as a DuplicateKeyException; both are
+    // MongoServerExceptions. Client-side failures, like an unreachable database, are not, so they still stop startup.
     private void ensureIndex(MongoCollection<Document> collection, Bson keys, IndexOptions options) {
         try {
             collection.createIndex(keys, options);
-        } catch (MongoCommandException e) {
-            log.warn("Index {} on {} was not built: {}",
-                    options.getName(), collection.getNamespace().getCollectionName(), e.getErrorMessage());
+        } catch (MongoServerException e) {
+            log.warn("Index {} on {} was not built (code {}): {}",
+                    options.getName(), collection.getNamespace().getCollectionName(), e.getCode(), e.getMessage());
         }
     }
 }

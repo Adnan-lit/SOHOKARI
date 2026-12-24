@@ -1,9 +1,11 @@
 package com.adnan.sohokari_backend.config;
 
+import com.mongodb.DuplicateKeyException;
 import com.mongodb.MongoCommandException;
 import com.mongodb.MongoNamespace;
 import com.mongodb.MongoTimeoutException;
 import com.mongodb.ServerAddress;
+import com.mongodb.WriteConcernResult;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.IndexOptions;
@@ -64,6 +66,14 @@ class MongoConfigTest {
                 new ServerAddress());
     }
 
+    // What the driver really throws when a unique index meets duplicate values: CreateIndexesOperation turns the
+    // server's code 11000 into a DuplicateKeyException, which is a MongoServerException but not a MongoCommandException.
+    private static DuplicateKeyException duplicateKey(String message) {
+        return new DuplicateKeyException(
+                new BsonDocument("code", new BsonInt32(11000)).append("errmsg", new BsonString(message)),
+                new ServerAddress(), WriteConcernResult.acknowledged(0, false, null));
+    }
+
     @Test
     void indexesGoToTheDatabaseTheAppUses() {
         new MongoConfig(factory).createIndexes();
@@ -89,7 +99,7 @@ class MongoConfigTest {
     @Test
     void aDuplicateKeyOnAUniqueIndexIsSkipped() {
         when(collection("payments").createIndex(any(Bson.class), any(IndexOptions.class)))
-                .thenThrow(serverError(11000, "E11000 duplicate key error"))
+                .thenThrow(duplicateKey("E11000 duplicate key error collection: test.payments index: payment_bookingId_unique"))
                 .thenReturn("ok");
 
         assertThatCode(() -> new MongoConfig(factory).createIndexes()).doesNotThrowAnyException();

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
+import { MobileNav } from "./MobileNav";
 
 const links = [
   { href: "/provider", label: "Dashboard" },
@@ -70,7 +71,10 @@ export function ProviderShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       </aside>
-      <main className="flex-1 p-4 md:p-8">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <MobileNav title={t("provider.dashboard")} links={links} />
+        <main className="flex-1 p-4 md:p-8">{children}</main>
+      </div>
     </div>
   );
 }

@@ -95,6 +95,8 @@ export const translations: Record<Locale, Record<string, string>> = {
     "portfolio.saved": "Portfolio saved",
     "portfolio.picture": "Work sample",
     "common.uploading": "Uploading...",
+    "common.menu": "Menu",
+    "common.closeMenu": "Close menu",
   },
   bn: {
     "app.name": "সহকারী",
@@ -186,6 +188,8 @@ export const translations: Record<Locale, Record<string, string>> = {
     "portfolio.saved": "কাজের নমুনা সংরক্ষিত হয়েছে",
     "portfolio.picture": "কাজের নমুনা",
     "common.uploading": "আপলোড হচ্ছে...",
+    "common.menu": "মেনু",
+    "common.closeMenu": "মেনু বন্ধ করুন",
   },
 };
 

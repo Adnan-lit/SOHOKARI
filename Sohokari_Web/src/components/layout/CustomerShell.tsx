@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
+import { MobileNav } from "./MobileNav";
 
 const links = [
   { href: "/app", label: "Home" },
@@ -72,16 +73,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-          <span className="font-semibold text-slate-900">{t("app.name")}</span>
-          <div className="flex gap-2 overflow-x-auto text-sm">
-            {links.slice(0, 5).map((l) => (
-              <Link key={l.href} href={l.href} className="whitespace-nowrap text-slate-600">
-                {l.label}
-              </Link>
-            ))}
-          </div>
-        </header>
+        <MobileNav title={t("app.name")} links={links} />
         <main className="flex-1 p-4 md:p-8">{children}</main>
       </div>
     </div>

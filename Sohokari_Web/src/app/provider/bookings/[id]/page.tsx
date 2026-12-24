@@ -8,6 +8,8 @@ import { bookingsApi } from "@/api/bookings";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useI18n } from "@/store/i18n";
 import { categoryLabel } from "@/lib/category";
+import { isCompletedLike } from "@/lib/booking-status";
+import { invoiceHref } from "@/lib/invoice";
 
 export default function ProviderBookingDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -112,12 +114,12 @@ export default function ProviderBookingDetailPage() {
               {t("bookings.markComplete")}
             </button>
           )}
-          {b.status === "COMPLETED" && (
+          {isCompletedLike(b.status) && (
             <Link
-              href={`/app/bookings/${id}/invoice`}
+              href={invoiceHref("PROVIDER", id)}
               className="rounded-lg border px-4 py-2 text-sm"
             >
-              Invoice / payment
+              {t("payment.title")}
             </Link>
           )}
         </div>

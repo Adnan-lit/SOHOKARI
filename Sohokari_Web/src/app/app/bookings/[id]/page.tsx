@@ -7,10 +7,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookingsApi } from "@/api/bookings";
 import { reviewsApi } from "@/api/reviews";
 import { paymentsApi, type PaymentMethod } from "@/api/payments";
+import { providersApi } from "@/api/providers";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAuthStore } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
 import { categoryLabel } from "@/lib/category";
+import { isCompletedLike } from "@/lib/booking-status";
+import { invoiceHref } from "@/lib/invoice";
+import { PAYMENT_METHOD_LABELS, paymentDefaults } from "@/lib/payment-form";
 
 export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -20,8 +24,9 @@ export default function BookingDetailPage() {
   const qc = useQueryClient();
   const [reviewText, setReviewText] = useState("");
   const [rating, setRating] = useState(5);
-  const [amount, setAmount] = useState("500");
-  const [method, setMethod] = useState<PaymentMethod>("CASH");
+  // Null until the customer changes them; until then the provider's rate and first method are shown.
+  const [amount, setAmount] = useState<string | null>(null);
+  const [method, setMethod] = useState<PaymentMethod | null>(null);
 
   const booking = useQuery({
     queryKey: ["booking", id],
@@ -41,6 +46,16 @@ export default function BookingDetailPage() {
     enabled: !!id,
     retry: false,
   });
+
+  const providerId = booking.data?.providerId;
+  const provider = useQuery({
+    queryKey: ["provider", providerId],
+    queryFn: () => providersApi.getById(providerId!),
+    enabled: role === "CUSTOMER" && !!providerId && isCompletedLike(booking.data?.status),
+  });
+  const defaults = paymentDefaults(provider.data);
+  const shownAmount = amount ?? defaults.amount;
+  const shownMethod = method && defaults.methods.includes(method) ? method : defaults.methods[0];
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["booking", id] });
@@ -73,8 +88,8 @@ export default function BookingDetailPage() {
     mutationFn: () =>
       paymentsApi.create({
         bookingId: id,
-        amount: Number(amount),
-        paymentMethod: method,
+        amount: Number(shownAmount),
+        paymentMethod: shownMethod,
       }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["payment", id] }),
   });
@@ -83,6 +98,7 @@ export default function BookingDetailPage() {
   if (!booking.data) return <p className="text-rose-600">Booking not found</p>;
 
   const b = booking.data;
+  const done = isCompletedLike(b.status);
   const chatHref =
     role === "CUSTOMER"
       ? `/app/chat/${b.bookingId}`
@@ -121,9 +137,9 @@ export default function BookingDetailPage() {
               {t("bookings.cancelBooking")}
             </button>
           )}
-          {b.status === "COMPLETED" && (
+          {done && (
             <Link
-              href={`/app/bookings/${id}/invoice`}
+              href={invoiceHref(role, id)}
               className="rounded-lg border border-slate-300 px-4 py-2 text-sm"
             >
               {t("payment.title")}
@@ -161,14 +177,19 @@ export default function BookingDetailPage() {
           />
           <button
             type="submit"
-            className="mt-3 rounded-lg bg-emerald-500 px-4 py-2 text-white"
+            disabled={createReview.isPending}
+            className="mt-3 rounded-lg bg-emerald-500 px-4 py-2 text-white disabled:opacity-60"
           >
             Submit review
           </button>
+          {createReview.isError && (
+            <p className="mt-3 text-sm text-rose-600">{(createReview.error as Error).message}</p>
+          )}
         </form>
       )}
 
-      {b.status === "COMPLETED" && !payment.data && role === "CUSTOMER" && (
+      {/* Paying doesn't depend on reviewing first: a reviewed job can still be paid for. */}
+      {done && payment.isFetched && !payment.data && role === "CUSTOMER" && (
         <form
           className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
           onSubmit={(e) => {
@@ -179,23 +200,34 @@ export default function BookingDetailPage() {
           <h2 className="font-semibold">Create payment</h2>
           <input
             type="number"
-            value={amount}
+            min={1}
+            step="any"
+            required
+            value={shownAmount}
             onChange={(e) => setAmount(e.target.value)}
             className="mt-3 w-full rounded-lg border px-3 py-2"
           />
           <select
-            value={method}
+            value={shownMethod}
             onChange={(e) => setMethod(e.target.value as PaymentMethod)}
             className="mt-3 w-full rounded-lg border px-3 py-2"
           >
-            <option value="CASH">Cash</option>
-            <option value="BKASH">bKash</option>
-            <option value="NAGAD">Nagad</option>
-            <option value="ROCKET">Rocket</option>
+            {defaults.methods.map((m) => (
+              <option key={m} value={m}>
+                {PAYMENT_METHOD_LABELS[m]}
+              </option>
+            ))}
           </select>
-          <button type="submit" className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-white">
+          <button
+            type="submit"
+            disabled={createPayment.isPending}
+            className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-white disabled:opacity-60"
+          >
             Create payment
           </button>
+          {createPayment.isError && (
+            <p className="mt-3 text-sm text-rose-600">{(createPayment.error as Error).message}</p>
+          )}
         </form>
       )}
 

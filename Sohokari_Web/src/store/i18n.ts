@@ -60,6 +60,10 @@ export const translations: Record<Locale, Record<string, string>> = {
     "home.mapView": "Map view",
     "profile.unreadAlerts": "Unread alerts",
     "profile.uploadPhoto": "Upload photo",
+    "invoice.noPayment": "No payment recorded yet.",
+    "invoice.notPaidYet": "The customer hasn't recorded a payment yet.",
+    "invoice.print": "Print invoice",
+    "invoice.confirmReceived": "Confirm received",
   },
   bn: {
     "app.name": "সহকারী",
@@ -116,6 +120,10 @@ export const translations: Record<Locale, Record<string, string>> = {
     "home.mapView": "ম্যাপে দেখুন",
     "profile.unreadAlerts": "অপঠিত নোটিফিকেশন",
     "profile.uploadPhoto": "ছবি আপলোড করুন",
+    "invoice.noPayment": "এখনো কোনো পেমেন্ট জমা হয়নি।",
+    "invoice.notPaidYet": "গ্রাহক এখনো পেমেন্ট জমা দেননি।",
+    "invoice.print": "ইনভয়েস প্রিন্ট করুন",
+    "invoice.confirmReceived": "টাকা পেয়েছি",
   },
 };
 

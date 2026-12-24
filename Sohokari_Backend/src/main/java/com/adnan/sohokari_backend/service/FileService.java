@@ -87,6 +87,17 @@ public class FileService {
         return references;
     }
 
+    /** Whether the link is a file this user uploaded that is still public, so not one sent as a verification document. */
+    public boolean isPublicUploadOf(String ownerUserId, String url) {
+        if (url == null || url.isBlank()) {
+            return false;
+        }
+        return uploads.findByUrl(url)
+                .filter(found -> ownerUserId.equals(found.getOwnerUserId()))
+                .filter(found -> found.getPrivateKey() == null)
+                .isPresent();
+    }
+
     /** What the apps get for a stored document: a link that expires for a private file, older values unchanged. */
     public String documentLink(String stored) {
         if (stored == null || stored.isBlank()) {

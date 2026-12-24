@@ -1,18 +1,23 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notificationsApi } from "@/api/chat";
 import { usersApi } from "@/api/users";
 import { filesApi } from "@/api/files";
 import { useAuthStore } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
+import { profileForm } from "@/lib/profile-form";
 
 export default function ProfilePage() {
   const { name, email, profilePhoto, setName, setProfilePhoto } =
     useAuthStore();
   const { t, locale, setLocale } = useI18n();
-  const [form, setForm] = useState({ name: name ?? "", phone: "" });
+  const qc = useQueryClient();
+  const me = useQuery({ queryKey: ["user-profile"], queryFn: () => usersApi.me() });
+  // What the person typed; until then the form shows the account's values, once they arrive.
+  const [edits, setEdits] = useState<{ name: string; phone: string } | null>(null);
+  const form = edits ?? profileForm(me.data, name);
   const [msg, setMsg] = useState("");
 
   const unread = useQuery({
@@ -28,6 +33,8 @@ export default function ProfilePage() {
       }),
     onSuccess: (data) => {
       setName(data.name);
+      qc.setQueryData(["user-profile"], data);
+      setEdits(null);
       setMsg("Profile updated");
     },
     onError: (e: Error) => setMsg(e.message),
@@ -83,13 +90,13 @@ export default function ProfilePage() {
         <h2 className="font-semibold">{t("profile.editProfile")}</h2>
         <input
           value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          onChange={(e) => setEdits({ ...form, name: e.target.value })}
           className="w-full rounded-lg border px-3 py-2"
           placeholder="Name"
         />
         <input
           value={form.phone}
-          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          onChange={(e) => setEdits({ ...form, phone: e.target.value })}
           className="w-full rounded-lg border px-3 py-2"
           placeholder="Phone"
         />

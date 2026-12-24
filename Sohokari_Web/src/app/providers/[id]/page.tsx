@@ -3,6 +3,7 @@ import Link from "next/link";
 import { fetchProvider, fetchProviderReviews } from "@/lib/public-api";
 import { categoryLabel } from "@/lib/category";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { PortfolioGrid } from "@/components/PortfolioGrid";
 import { canBook, isVerified } from "@/lib/provider-status";
 
 type Props = { params: Promise<{ id: string }> };
@@ -98,6 +99,8 @@ export default async function PublicProviderPage({ params }: Props) {
             <p className="mt-6 text-sm font-medium text-slate-500">Not taking bookings right now</p>
           )}
         </div>
+
+        <PortfolioGrid images={provider.portfolio} />
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-semibold">Reviews</h2>

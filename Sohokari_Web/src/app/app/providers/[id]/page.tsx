@@ -7,6 +7,7 @@ import { providersApi } from "@/api/providers";
 import { reviewsApi } from "@/api/reviews";
 import { categoryLabel } from "@/lib/category";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { PortfolioGrid } from "@/components/PortfolioGrid";
 import { canBook, isVerified } from "@/lib/provider-status";
 import { useI18n } from "@/store/i18n";
 
@@ -86,6 +87,8 @@ export default function ProviderProfilePage() {
           </p>
         )}
       </div>
+
+      <PortfolioGrid images={p.portfolio} title={t("portfolio.title")} alt={t("portfolio.picture")} />
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-semibold">Reviews</h2>

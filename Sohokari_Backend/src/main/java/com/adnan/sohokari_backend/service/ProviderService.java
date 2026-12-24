@@ -18,6 +18,8 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import com.adnan.sohokari_backend.dto.request.ProviderSearchRequest;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -33,6 +35,10 @@ public class ProviderService {
     private final UserRepository userRepository;
     private final MongoTemplate mongoTemplate;
     private final FileService fileService;
+
+    public static final int MAX_PORTFOLIO = 6;
+    public static final String PORTFOLIO_FULL = "A portfolio can hold up to " + MAX_PORTFOLIO + " pictures.";
+    public static final String PORTFOLIO_UPLOAD_FIRST = "Upload portfolio pictures from this account first.";
 
     // Anyone can call this, signed in or not: leave out contact, ID and payment details
     public ProviderProfileResponse getPublicProfile(String providerId) {
@@ -76,7 +82,9 @@ public class ProviderService {
         if (req.getSkills()     != null) provider.setSkills(req.getSkills());
         if (req.getHourlyRate() != null) provider.setHourlyRate(req.getHourlyRate());
         if (req.getServiceArea()!= null) provider.setServiceArea(req.getServiceArea());
-        if (req.getPortfolio()  != null) provider.setPortfolio(req.getPortfolio());
+        if (req.getPortfolio()  != null) {
+            provider.setPortfolio(checkedPortfolio(user.getId(), provider.getPortfolio(), req.getPortfolio()));
+        }
         if (req.getAcceptedPaymentMethods() != null) provider.setAcceptedPaymentMethods(req.getAcceptedPaymentMethods());
         if (req.getPaymentMobileNumber() != null) provider.setPaymentMobileNumber(req.getPaymentMobileNumber());
 
@@ -95,6 +103,25 @@ public class ProviderService {
         providerRepository.save(provider);
 
         return mapToFullProfile(user, provider);
+    }
+
+    /**
+     * The portfolio to save. A new picture must be a public file this provider uploaded, and a save can't leave
+     * more than six, unless it has no more than were already there: the mobile app sends the whole list on every
+     * save, and pictures saved before these rules stay. Repeated links are kept once.
+     */
+    private List<String> checkedPortfolio(String userId, List<String> current, List<String> wanted) {
+        List<String> saved = current == null ? List.of() : current;
+        List<String> next = new ArrayList<>(new LinkedHashSet<>(wanted));
+        if (next.size() > MAX_PORTFOLIO && next.size() > saved.size()) {
+            throw new BadRequestException(PORTFOLIO_FULL);
+        }
+        for (String url : next) {
+            if (!saved.contains(url) && !fileService.isPublicUploadOf(userId, url)) {
+                throw new BadRequestException(PORTFOLIO_UPLOAD_FIRST);
+            }
+        }
+        return next;
     }
 
     // Toggle availability

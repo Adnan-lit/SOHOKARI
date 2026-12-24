@@ -183,6 +183,33 @@ class FileServiceTest {
     }
 
     @Test
+    void ownPublicUploadIsAccepted() {
+        when(uploads.findByUrl("a")).thenReturn(Optional.of(own("a", "ka.jpg")));
+
+        assertThat(service.isPublicUploadOf("u1", "a")).isTrue();
+    }
+
+    @Test
+    void someoneElsesOrUnknownLinkIsRefused() {
+        when(uploads.findByUrl("b")).thenReturn(Optional.of(theirs("b", "kb.jpg")));
+        when(uploads.findByUrl("https://elsewhere/x.jpg")).thenReturn(Optional.empty());
+
+        assertThat(service.isPublicUploadOf("u1", "b")).isFalse();
+        assertThat(service.isPublicUploadOf("u1", "https://elsewhere/x.jpg")).isFalse();
+        assertThat(service.isPublicUploadOf("u1", null)).isFalse();
+        assertThat(service.isPublicUploadOf("u1", " ")).isFalse();
+    }
+
+    @Test
+    void verificationDocumentIsRefused() {
+        FileUpload nid = own("a", "ka.jpg");
+        nid.setPrivateKey("sohokari/documents/ka");
+        when(uploads.findByUrl("a")).thenReturn(Optional.of(nid));
+
+        assertThat(service.isPublicUploadOf("u1", "a")).isFalse();
+    }
+
+    @Test
     void documentLinkLeavesOldValuesAlone() {
         assertThat(service.documentLink("https://old/x.jpg")).isEqualTo("https://old/x.jpg");
         assertThat(service.documentLink(null)).isNull();

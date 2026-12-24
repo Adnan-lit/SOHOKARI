@@ -2,6 +2,7 @@ package com.adnan.sohokari_backend.service;
 
 import com.adnan.sohokari_backend.dto.request.ProviderSearchRequest;
 import com.adnan.sohokari_backend.dto.request.SubmitVerificationRequest;
+import com.adnan.sohokari_backend.dto.request.UpdateProviderProfileRequest;
 import com.adnan.sohokari_backend.dto.response.ProviderProfileResponse;
 import com.adnan.sohokari_backend.exception.BadRequestException;
 import com.adnan.sohokari_backend.exception.ResourceNotFoundException;
@@ -234,6 +235,65 @@ class ProviderServiceTest {
     void blankKeywordAddsNoFilter() {
         assertThat(ProviderService.keywordPattern("   ")).isNull();
         assertThat(ProviderService.keywordPattern(null)).isNull();
+    }
+
+    @Test
+    void portfolioIsCappedAtSix() {
+        when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
+        when(providers.findByUserId("u1")).thenReturn(Optional.of(provider()));
+
+        assertThatThrownBy(() -> service.updateProfile("p@example.com",
+                portfolio("u/1.jpg", "u/2.jpg", "u/3.jpg", "u/4.jpg", "u/5.jpg", "u/6.jpg", "u/7.jpg")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(ProviderService.PORTFOLIO_FULL);
+        verify(providers, never()).save(any());
+    }
+
+    @Test
+    void portfolioTakesOnlyThisAppsUploads() {
+        when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
+        when(providers.findByUserId("u1")).thenReturn(Optional.of(provider()));
+        when(files.isPublicUploadOf("u1", "https://elsewhere.example/cat.jpg")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.updateProfile("p@example.com", portfolio("https://elsewhere.example/cat.jpg")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(ProviderService.PORTFOLIO_UPLOAD_FIRST);
+        verify(providers, never()).save(any());
+    }
+
+    @Test
+    void ownUploadsAreAddedOnceEach() {
+        when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
+        when(providers.findByUserId("u1")).thenReturn(Optional.of(provider()));
+        when(files.isPublicUploadOf("u1", "https://cdn/a.jpg")).thenReturn(true);
+        when(files.isPublicUploadOf("u1", "https://cdn/b.jpg")).thenReturn(true);
+
+        ProviderProfileResponse saved = service.updateProfile("p@example.com",
+                portfolio("https://cdn/a.jpg", "https://cdn/b.jpg", "https://cdn/a.jpg"));
+
+        assertThat(saved.getPortfolio()).containsExactly("https://cdn/a.jpg", "https://cdn/b.jpg");
+    }
+
+    @Test
+    void picturesSavedBeforeTheLimitStay() {
+        // The mobile app sends the whole portfolio on every save, and older pictures have no upload record.
+        Provider provider = provider();
+        provider.setPortfolio(List.of("/uploads/1.jpg", "/uploads/2.jpg", "/uploads/3.jpg", "/uploads/4.jpg",
+                "/uploads/5.jpg", "/uploads/6.jpg", "/uploads/7.jpg", "/uploads/8.jpg"));
+        when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
+        when(providers.findByUserId("u1")).thenReturn(Optional.of(provider));
+
+        ProviderProfileResponse saved = service.updateProfile("p@example.com", portfolio("/uploads/1.jpg", "/uploads/2.jpg",
+                "/uploads/3.jpg", "/uploads/4.jpg", "/uploads/5.jpg", "/uploads/6.jpg", "/uploads/7.jpg"));
+
+        assertThat(saved.getPortfolio()).hasSize(7);
+        verify(files, never()).isPublicUploadOf(any(), any());
+    }
+
+    private static UpdateProviderProfileRequest portfolio(String... links) {
+        UpdateProviderProfileRequest req = new UpdateProviderProfileRequest();
+        req.setPortfolio(Arrays.asList(links));
+        return req;
     }
 
     private static User user() {

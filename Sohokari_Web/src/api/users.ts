@@ -5,11 +5,16 @@ export type UserProfileResponse = {
   id: string;
   name: string;
   email: string;
-  phone?: string;
+  phone?: string | null;
   profilePhoto?: string;
 };
 
 export const usersApi = {
+  /** The signed-in account, phone number included. */
+  me: async () => {
+    const { data: res } = await client.get<ApiResponse<UserProfileResponse>>("/users/me");
+    return res.data;
+  },
   updateLocation: async (latitude: number, longitude: number) => {
     const { data: res } = await client.put<
       ApiResponse<{ latitude: number; longitude: number }>

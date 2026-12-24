@@ -9,8 +9,9 @@ public class SendMessageRequest {
     @NotBlank(message = "Booking ID is required")
     private String bookingId;
 
-    @NotBlank(message = "Receiver ID is required")
-    private String receiverId;       // User.id of recipient
+    // Ignored: the server sends the message to the other person on the booking or inquiry.
+    // Still accepted, because the mobile app and older website versions send it.
+    private String receiverId;
 
     @NotBlank(message = "Message content is required")
     private String content;

@@ -34,23 +34,26 @@ public class ChatService {
         User sender = userRepository.findByEmail(senderEmail)
                 .orElseThrow(() -> new BadRequestException("Sender not found"));
 
-        // Validate booking exists and sender is part of it
-        boolean isCustomer = false;
-        boolean isProvider = false;
+        // The receiver is the other person on the booking or inquiry. The client's receiverId is ignored,
+        // so a message can't be addressed to someone outside the conversation, or back to the sender.
+        String receiverId = null;
 
         if (req.getBookingId().startsWith("inq_")) {
             String[] parts = req.getBookingId().split("_");
             if (parts.length == 3 && (parts[1].equals(sender.getId()) || parts[2].equals(sender.getId()))) {
-                isCustomer = true; // Authorized
+                receiverId = parts[1].equals(sender.getId()) ? parts[2] : parts[1];
             }
         } else {
             Booking booking = bookingRepository.findById(req.getBookingId())
                     .orElseThrow(() -> new BadRequestException("Booking not found"));
-            isCustomer = booking.getCustomerId().equals(sender.getId());
-            isProvider = booking.getProviderUserId().equals(sender.getId());
+            if (booking.getCustomerId().equals(sender.getId())) {
+                receiverId = booking.getProviderUserId();
+            } else if (booking.getProviderUserId().equals(sender.getId())) {
+                receiverId = booking.getCustomerId();
+            }
         }
 
-        if (!isCustomer && !isProvider) {
+        if (receiverId == null) {
             throw new BadRequestException("Not authorized to chat in this booking/inquiry");
         }
 
@@ -58,7 +61,7 @@ public class ChatService {
         ChatMessage msg = new ChatMessage();
         msg.setBookingId(req.getBookingId());
         msg.setSenderId(sender.getId());
-        msg.setReceiverId(req.getReceiverId());
+        msg.setReceiverId(receiverId);
         msg.setContent(com.adnan.sohokari_backend.util.SanitizeUtil.sanitize(req.getContent(), 500));
         msg.setMessageType(req.getMessageType());
         chatMessageRepository.save(msg);
@@ -66,7 +69,7 @@ public class ChatService {
         ChatMessageResponse response = mapToResponse(msg, sender.getName());
 
         // ── Deliver via WebSocket (if receiver is online) ─────────────────
-        User receiver = userRepository.findById(req.getReceiverId()).orElse(null);
+        User receiver = userRepository.findById(receiverId).orElse(null);
         if (receiver != null) {
             messagingTemplate.convertAndSendToUser(
                     receiver.getEmail(),          // destination user (Principal name is email)
@@ -78,7 +81,7 @@ public class ChatService {
         // ── Push notification (for offline users) ─────────────────────────
         // Skip notification if sender IS the receiver (self-chat edge case)
         // or if both users share the same push token (same-device testing)
-        boolean sameUser = sender.getId().equals(req.getReceiverId());
+        boolean sameUser = sender.getId().equals(receiverId);
         boolean sameToken = receiver != null
                 && receiver.getExpoPushToken() != null
                 && receiver.getExpoPushToken().equals(sender.getExpoPushToken());
@@ -98,7 +101,7 @@ public class ChatService {
                 expoPushService.sendPushNotification(receiver.getExpoPushToken(), title, body, data);
             } else {
                 fcmService.sendNotification(
-                        req.getReceiverId(),
+                        receiverId,
                         title,
                         body,
                         Notification.NotificationType.NEW_MESSAGE,

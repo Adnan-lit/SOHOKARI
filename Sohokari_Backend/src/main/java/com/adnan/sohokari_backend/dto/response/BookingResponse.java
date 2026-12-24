@@ -14,6 +14,7 @@ public class BookingResponse {
     private String customerName;
 
     private String providerId;
+    private String providerUserId;   // User.id of the provider, so the customer can address them
     private String providerName;
     private String providerPhoto;
 

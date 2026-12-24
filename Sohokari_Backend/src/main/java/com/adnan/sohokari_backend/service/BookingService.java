@@ -321,6 +321,7 @@ public class BookingService {
         res.setCustomerId(booking.getCustomerId());
         res.setCustomerName(customer != null ? customer.getName() : "Unknown");
         res.setProviderId(booking.getProviderId());
+        res.setProviderUserId(booking.getProviderUserId());
         res.setProviderName(providerUser != null ? providerUser.getName() : "Unknown");
         res.setProviderPhoto(providerUser != null ? providerUser.getProfilePhoto() : null);
         res.setServiceCategory(booking.getServiceCategory());

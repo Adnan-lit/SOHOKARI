@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notificationsApi } from "@/api/chat";
+import { notificationHref } from "@/lib/notification-link";
+import { useAuthStore } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
 
 export default function NotificationsPage() {
   const { t } = useI18n();
+  const { role } = useAuthStore();
   const qc = useQueryClient();
   const list = useQuery({
     queryKey: ["notifications"],
@@ -45,24 +49,34 @@ export default function NotificationsPage() {
         <p className="text-slate-500">{t("notif.empty")}</p>
       )}
       <div className="space-y-2">
-        {(list.data ?? []).map((n) => (
-          <button
-            key={n.id}
-            type="button"
-            onClick={() => !n.read && markOne.mutate(n.id)}
-            className={`w-full rounded-2xl border p-4 text-left shadow-sm ${
-              n.read
-                ? "border-slate-200 bg-white"
-                : "border-emerald-200 bg-emerald-50"
-            }`}
-          >
-            <p className="font-semibold">{n.title}</p>
-            <p className="mt-1 text-sm text-slate-600">{n.body}</p>
-            <p className="mt-2 text-xs text-slate-400">
-              {new Date(n.createdAt).toLocaleString()}
-            </p>
-          </button>
-        ))}
+        {(list.data ?? []).map((n) => {
+          // An alert with somewhere to go opens it; either way, clicking marks it read.
+          const href = notificationHref(n, role);
+          const markRead = () => {
+            if (!n.read) markOne.mutate(n.id);
+          };
+          const className = `block w-full rounded-2xl border p-4 text-left shadow-sm ${
+            n.read ? "border-slate-200 bg-white" : "border-emerald-200 bg-emerald-50"
+          }`;
+          const content = (
+            <>
+              <span className="block font-semibold">{n.title}</span>
+              <span className="mt-1 block text-sm text-slate-600">{n.body}</span>
+              <span className="mt-2 block text-xs text-slate-400">
+                {new Date(n.createdAt).toLocaleString()}
+              </span>
+            </>
+          );
+          return href ? (
+            <Link key={n.id} href={href} onClick={markRead} className={className}>
+              {content}
+            </Link>
+          ) : (
+            <button key={n.id} type="button" onClick={markRead} className={className}>
+              {content}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

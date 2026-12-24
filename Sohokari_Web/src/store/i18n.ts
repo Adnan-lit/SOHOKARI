@@ -64,6 +64,12 @@ export const translations: Record<Locale, Record<string, string>> = {
     "invoice.notPaidYet": "The customer hasn't recorded a payment yet.",
     "invoice.print": "Print invoice",
     "invoice.confirmReceived": "Confirm received",
+    "bookings.reasonRejected": "Reason for rejecting",
+    "bookings.reasonCancelled": "Reason for cancelling",
+    "bookings.cancelQuestion": "Cancel this booking?",
+    "bookings.cancelReasonPlaceholder": "Reason (optional)",
+    "bookings.confirmCancel": "Yes, cancel booking",
+    "bookings.keepBooking": "Keep booking",
   },
   bn: {
     "app.name": "সহকারী",
@@ -124,6 +130,12 @@ export const translations: Record<Locale, Record<string, string>> = {
     "invoice.notPaidYet": "গ্রাহক এখনো পেমেন্ট জমা দেননি।",
     "invoice.print": "ইনভয়েস প্রিন্ট করুন",
     "invoice.confirmReceived": "টাকা পেয়েছি",
+    "bookings.reasonRejected": "প্রত্যাখ্যানের কারণ",
+    "bookings.reasonCancelled": "বাতিলের কারণ",
+    "bookings.cancelQuestion": "এই বুকিং বাতিল করবেন?",
+    "bookings.cancelReasonPlaceholder": "কারণ (ঐচ্ছিক)",
+    "bookings.confirmCancel": "হ্যাঁ, বুকিং বাতিল করুন",
+    "bookings.keepBooking": "বুকিং রাখুন",
   },
 };
 

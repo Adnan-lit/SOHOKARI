@@ -13,6 +13,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
 import { categoryLabel } from "@/lib/category";
 import { isCompletedLike } from "@/lib/booking-status";
+import { bookingReason } from "@/lib/booking-reason";
 import { invoiceHref } from "@/lib/invoice";
 import { PAYMENT_METHOD_LABELS, paymentDefaults } from "@/lib/payment-form";
 
@@ -27,6 +28,8 @@ export default function BookingDetailPage() {
   // Null until the customer changes them; until then the provider's rate and first method are shown.
   const [amount, setAmount] = useState<string | null>(null);
   const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
 
   const booking = useQuery({
     queryKey: ["booking", id],
@@ -63,8 +66,11 @@ export default function BookingDetailPage() {
   };
 
   const cancel = useMutation({
-    mutationFn: () => bookingsApi.cancel(id, ""),
-    onSuccess: refresh,
+    mutationFn: () => bookingsApi.cancel(id, cancelReason.trim()),
+    onSuccess: () => {
+      setConfirmingCancel(false);
+      refresh();
+    },
   });
 
   const createReview = useMutation({
@@ -99,6 +105,8 @@ export default function BookingDetailPage() {
 
   const b = booking.data;
   const done = isCompletedLike(b.status);
+  const reason = bookingReason(b);
+  const canCancel = ["REQUESTED", "ACCEPTED"].includes(b.status) && role === "CUSTOMER";
   const chatHref =
     role === "CUSTOMER"
       ? `/app/chat/${b.bookingId}`
@@ -117,6 +125,11 @@ export default function BookingDetailPage() {
             </p>
             <p className="mt-1 text-slate-500">{b.address}</p>
             {b.notes && <p className="mt-2 text-sm text-slate-600">{b.notes}</p>}
+            {reason && (
+              <p className="mt-2 text-sm text-rose-600">
+                {t(reason.kind === "rejected" ? "bookings.reasonRejected" : "bookings.reasonCancelled")}: {reason.text}
+              </p>
+            )}
           </div>
           <StatusBadge status={b.status} />
         </div>
@@ -128,10 +141,10 @@ export default function BookingDetailPage() {
           >
             Open chat
           </Link>
-          {["REQUESTED", "ACCEPTED"].includes(b.status) && role === "CUSTOMER" && (
+          {canCancel && !confirmingCancel && (
             <button
               type="button"
-              onClick={() => cancel.mutate()}
+              onClick={() => setConfirmingCancel(true)}
               className="rounded-lg border border-rose-300 px-4 py-2 text-sm text-rose-600"
             >
               {t("bookings.cancelBooking")}
@@ -146,6 +159,36 @@ export default function BookingDetailPage() {
             </Link>
           )}
         </div>
+        {canCancel && confirmingCancel && (
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4">
+            <p className="text-sm font-medium text-rose-700">{t("bookings.cancelQuestion")}</p>
+            <input
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder={t("bookings.cancelReasonPlaceholder")}
+              aria-label={t("bookings.cancelReasonPlaceholder")}
+              maxLength={300}
+              className="mt-2 w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm"
+            />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={cancel.isPending}
+                onClick={() => cancel.mutate()}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm text-white disabled:opacity-60"
+              >
+                {t("bookings.confirmCancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingCancel(false)}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm"
+              >
+                {t("bookings.keepBooking")}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {b.status === "COMPLETED" && !reviewExists.data && role === "CUSTOMER" && (

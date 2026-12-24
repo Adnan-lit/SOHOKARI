@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { useI18n } from "@/store/i18n";
 import { categoryLabel } from "@/lib/category";
 import { isCompletedLike } from "@/lib/booking-status";
+import { bookingReason } from "@/lib/booking-reason";
 import { invoiceHref } from "@/lib/invoice";
 
 export default function ProviderBookingDetailPage() {
@@ -49,6 +50,7 @@ export default function ProviderBookingDetailPage() {
   if (booking.isLoading) return <p>{t("common.loading")}</p>;
   if (!booking.data) return <p className="text-rose-600">Not found</p>;
   const b = booking.data;
+  const reason = bookingReason(b);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -61,6 +63,11 @@ export default function ProviderBookingDetailPage() {
             </p>
             <p className="mt-1 text-slate-500">{b.address}</p>
             {b.notes && <p className="mt-2 text-sm">{b.notes}</p>}
+            {reason && (
+              <p className="mt-2 text-sm text-rose-600">
+                {t(reason.kind === "rejected" ? "bookings.reasonRejected" : "bookings.reasonCancelled")}: {reason.text}
+              </p>
+            )}
           </div>
           <StatusBadge status={b.status} />
         </div>

@@ -76,6 +76,11 @@ export const translations: Record<Locale, Record<string, string>> = {
     "verification.sendAgain": "Please check your documents and send them again.",
     "verification.uploaded": "✓ Uploaded",
     "verification.optional": "(optional)",
+    "admin.approve": "Approve",
+    "admin.reject": "Reject",
+    "admin.reasonPlaceholder": "Reason for rejecting (the provider sees it)",
+    "admin.confirmApprove": "Approve {name}? Customers will see a Verified badge on their profile.",
+    "admin.confirmReject": "Reject {name}'s documents? They will be asked to send them again.",
   },
   bn: {
     "app.name": "সহকারী",
@@ -148,6 +153,11 @@ export const translations: Record<Locale, Record<string, string>> = {
     "verification.sendAgain": "অনুগ্রহ করে কাগজপত্র দেখে আবার পাঠান।",
     "verification.uploaded": "✓ আপলোড হয়েছে",
     "verification.optional": "(ঐচ্ছিক)",
+    "admin.approve": "অনুমোদন",
+    "admin.reject": "প্রত্যাখ্যান",
+    "admin.reasonPlaceholder": "প্রত্যাখ্যানের কারণ (প্রোভাইডার দেখতে পাবেন)",
+    "admin.confirmApprove": "{name} কে অনুমোদন করবেন? গ্রাহকরা তাঁর প্রোফাইলে যাচাইকৃত ব্যাজ দেখবেন।",
+    "admin.confirmReject": "{name} এর কাগজপত্র প্রত্যাখ্যান করবেন? তাঁকে আবার পাঠাতে বলা হবে।",
   },
 };
 

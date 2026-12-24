@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
 import { useI18n } from "@/store/i18n";
@@ -8,6 +9,7 @@ import { categoryLabel } from "@/lib/category";
 export default function AdminDashboardClient() {
   const { t } = useI18n();
   const qc = useQueryClient();
+  const [reasons, setReasons] = useState<Record<string, string>>({});
 
   const pending = useQuery({
     queryKey: ["admin-pending"],
@@ -20,9 +22,18 @@ export default function AdminDashboardClient() {
   });
 
   const reject = useMutation({
-    mutationFn: (id: string) => adminApi.rejectVerification(id),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-pending"] }),
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      adminApi.rejectVerification(id, reason),
+    onSuccess: (_data, { id }) => {
+      setReasons((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      void qc.invalidateQueries({ queryKey: ["admin-pending"] });
+    },
   });
+  const busy = approve.isPending || reject.isPending;
 
   return (
     <div className="space-y-6">
@@ -71,23 +82,49 @@ export default function AdminDashboardClient() {
                   )}
                 </div>
               </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => approve.mutate(p.providerId)}
-                  className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white"
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  onClick={() => reject.mutate(p.providerId)}
-                  className="rounded-lg border border-rose-300 px-4 py-2 text-sm text-rose-600"
-                >
-                  Reject
-                </button>
+              <div className="flex w-full max-w-xs flex-col gap-2">
+                <input
+                  value={reasons[p.providerId] ?? ""}
+                  onChange={(e) => setReasons({ ...reasons, [p.providerId]: e.target.value })}
+                  placeholder={t("admin.reasonPlaceholder")}
+                  aria-label={t("admin.reasonPlaceholder")}
+                  maxLength={300}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm(t("admin.confirmApprove").replace("{name}", p.name))) {
+                        approve.mutate(p.providerId);
+                      }
+                    }}
+                    className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  >
+                    {t("admin.approve")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm(t("admin.confirmReject").replace("{name}", p.name))) {
+                        reject.mutate({ id: p.providerId, reason: reasons[p.providerId] });
+                      }
+                    }}
+                    className="rounded-lg border border-rose-300 px-4 py-2 text-sm text-rose-600 disabled:opacity-60"
+                  >
+                    {t("admin.reject")}
+                  </button>
+                </div>
               </div>
             </div>
+            {approve.isError && approve.variables === p.providerId && (
+              <p className="mt-3 text-sm text-rose-600">{(approve.error as Error).message}</p>
+            )}
+            {reject.isError && reject.variables?.id === p.providerId && (
+              <p className="mt-3 text-sm text-rose-600">{(reject.error as Error).message}</p>
+            )}
           </div>
         ))}
       </div>

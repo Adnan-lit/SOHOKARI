@@ -31,6 +31,7 @@ public class SearchService {
     public Page<ProviderSummaryResponse> search(SearchRequest req) {
         Criteria criteria = new Criteria();
         List<Criteria> filters = new ArrayList<>();
+        filters.add(ProviderListing.listed());
 
         // 1. Keyword search (text index)
         if (req.getQ() != null && !req.getQ().isBlank()) {

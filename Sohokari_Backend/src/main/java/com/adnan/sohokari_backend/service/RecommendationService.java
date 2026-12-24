@@ -62,6 +62,7 @@ public class RecommendationService {
         // Filter available only, score, sort, limit
         List<RecommendationResponse> scored = candidates.stream()
                 .filter(p -> Boolean.TRUE.equals(p.getIsAvailable()))
+                .filter(ProviderListing::isListed)
                 .map(p -> scoreProvider(p, userLat, userLng, prefs))
                 .sorted(Comparator.comparingDouble(
                         RecommendationResponse::getRecommendationScore).reversed())

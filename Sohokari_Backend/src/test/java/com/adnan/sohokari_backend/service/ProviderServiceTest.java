@@ -156,6 +156,28 @@ class ProviderServiceTest {
     }
 
     @Test
+    void searchLeavesOutRejectedProviders() {
+        service.searchProviders(new ProviderSearchRequest());
+
+        ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).find(query.capture(), eq(Provider.class));
+        Document verification = query.getValue().getQueryObject().get("verificationStatus", Document.class);
+        assertThat(verification.get("$ne")).isEqualTo(VerificationStatus.REJECTED);
+    }
+
+    @Test
+    void summaryMarksOnlyApprovedProvidersVerified() {
+        Provider provider = provider();
+        for (VerificationStatus status : VerificationStatus.values()) {
+            provider.setVerificationStatus(status);
+            assertThat(service.mapToSummary(provider, "Karim", null, null).getVerified())
+                    .as(status.name()).isEqualTo(status == VerificationStatus.APPROVED);
+        }
+        provider.setVerificationStatus(null);
+        assertThat(service.mapToSummary(provider, "Karim", null, null).getVerified()).isFalse();
+    }
+
+    @Test
     void regexCharactersAreLiteral() {
         assertThat(ProviderService.keywordPattern("(").matcher("fix (urgent)").find()).isTrue();
     }

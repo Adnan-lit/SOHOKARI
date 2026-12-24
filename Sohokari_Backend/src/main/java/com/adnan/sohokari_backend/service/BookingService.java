@@ -50,6 +50,9 @@ public class BookingService {
         if (!Boolean.TRUE.equals(provider.getIsAvailable())) {
             throw new BadRequestException("Provider is currently not available");
         }
+        if (!ProviderListing.isListed(provider)) {
+            throw new BadRequestException("This provider can't take bookings until their verification is approved");
+        }
 
         // Ensure scheduled date+time is not in the past
         LocalDateTime scheduledAt = LocalDateTime.of(

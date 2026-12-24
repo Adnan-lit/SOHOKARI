@@ -79,6 +79,7 @@ public class SmartMatchService {
 
         List<RecommendationResponse> matched = candidates.stream()
                 .filter(p -> Boolean.TRUE.equals(p.getIsAvailable()))
+                .filter(ProviderListing::isListed)
                 .map(p -> buildScoredResponse(p, keywords, userMap))
                 .filter(r -> r.getRecommendationScore() > 0)
                 .sorted(Comparator.comparingDouble(

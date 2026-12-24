@@ -10,6 +10,7 @@ import com.adnan.sohokari_backend.model.Notification;
 import com.adnan.sohokari_backend.model.Provider;
 import com.adnan.sohokari_backend.model.ServiceCategory;
 import com.adnan.sohokari_backend.model.User;
+import com.adnan.sohokari_backend.model.VerificationStatus;
 import com.adnan.sohokari_backend.repository.BookingRepository;
 import com.adnan.sohokari_backend.repository.ProviderRepository;
 import com.adnan.sohokari_backend.repository.UserRepository;
@@ -51,6 +52,7 @@ class BookingServiceTest {
     private final User customer = user("c1", "c1@example.com", "Customer One");
     private final User providerUser = user("pu1", "pu1@example.com", "Provider One");
     private Booking booking;
+    private Provider provider;
 
     private static User user(String id, String email, String name) {
         User u = new User();
@@ -69,7 +71,7 @@ class BookingServiceTest {
         booking.setProviderUserId("pu1");
         booking.setStatus(BookingStatus.ACCEPTED);
 
-        Provider provider = new Provider();
+        provider = new Provider();
         provider.setId("p1");
         provider.setUserId("pu1");
         provider.setIsAvailable(true);
@@ -159,5 +161,36 @@ class BookingServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage("Cannot cancel a REVIEWED booking");
         verify(bookings, never()).save(any());
+    }
+
+    private static CreateBookingRequest bookingFor(String date, String time) {
+        CreateBookingRequest req = new CreateBookingRequest();
+        req.setProviderId("p1");
+        req.setServiceCategory(ServiceCategory.ELECTRICIAN);
+        req.setScheduledDate(LocalDate.parse(date));
+        req.setScheduledTime(LocalTime.parse(time));
+        req.setAddress("House 1, Road 2, Dhaka");
+        return req;
+    }
+
+    @Test
+    void rejectedProviderCannotBeBooked() {
+        provider.setVerificationStatus(VerificationStatus.REJECTED);
+
+        assertThatThrownBy(() -> service.createBooking("c1@example.com", bookingFor("2026-12-27", "10:00")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("This provider can't take bookings until their verification is approved");
+        verify(bookings, never()).save(any());
+    }
+
+    @Test
+    void providerWithNoStatusCanBeBooked() {
+        provider.setVerificationStatus(null);
+        now("2026-12-24T06:00:00Z");
+
+        BookingResponse res = service.createBooking("c1@example.com", bookingFor("2026-12-27", "10:00"));
+
+        assertThat(res.getStatus()).isEqualTo(BookingStatus.REQUESTED);
+        verify(bookings).save(any());
     }
 }

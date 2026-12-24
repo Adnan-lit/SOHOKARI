@@ -8,6 +8,7 @@ import com.adnan.sohokari_backend.dto.response.ProviderProfileResponse;
 import com.adnan.sohokari_backend.dto.response.ProviderSummaryResponse;
 import com.adnan.sohokari_backend.model.Provider;
 import com.adnan.sohokari_backend.model.User;
+import com.adnan.sohokari_backend.model.VerificationStatus;
 import com.adnan.sohokari_backend.repository.ProviderRepository;
 import com.adnan.sohokari_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -136,8 +137,9 @@ public class ProviderService {
     public List<ProviderSummaryResponse> searchProviders(ProviderSearchRequest req) {
         Query query = new Query();
 
-        // 1. Availability
+        // 1. Availability, and never a provider whose verification was rejected
         query.addCriteria(Criteria.where("isAvailable").is(true));
+        query.addCriteria(ProviderListing.listed());
 
         // 2. Category
         if (req.getCategory() != null) {
@@ -250,6 +252,7 @@ public class ProviderService {
         res.setReputationScore(provider.getReputationScore());
         res.setTotalCompletedBookings(provider.getTotalCompletedBookings());
         res.setIsAvailable(provider.getIsAvailable());
+        res.setVerified(provider.getVerificationStatus() == VerificationStatus.APPROVED);
         res.setBadges(provider.getBadges());
         res.setServiceArea(provider.getServiceArea());
         res.setDistanceKm(distanceKm);

@@ -40,9 +40,10 @@ public class LocationService {
                     .findByLocationNear(userLocation, distance);
         }
 
-        // Filter only available providers
+        // Filter only available providers, never a rejected one
         providers = providers.stream()
                 .filter(p -> Boolean.TRUE.equals(p.getIsAvailable()))
+                .filter(ProviderListing::isListed)
                 .collect(Collectors.toList());
 
         // Enrich with user info and calculate distance

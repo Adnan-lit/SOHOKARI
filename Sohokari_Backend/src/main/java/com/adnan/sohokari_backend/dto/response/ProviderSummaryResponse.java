@@ -18,6 +18,7 @@ public class ProviderSummaryResponse {
     private Double reputationScore;
     private Integer totalCompletedBookings;
     private Boolean isAvailable;
+    private Boolean verified;    // true only when the verification was approved
     private List<String> badges;
     private String serviceArea;
     private Double distanceKm;   // populated in nearby search

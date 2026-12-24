@@ -23,6 +23,8 @@ npm run check
 
 ## Replace openapi.json with a running backend's
 
+Start the backend locally with `SPRINGDOC_ENABLED=true` (the docs are off by default, and in production), then:
+
 ```bash
 OPENAPI_URL=http://localhost:8080/v3/api-docs npm run fetch-openapi
 ```

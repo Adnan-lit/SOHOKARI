@@ -16,6 +16,7 @@ Root directory: `Sohokari_Backend`. Render builds the `Dockerfile` there.
 | `OPENROUTER_API_KEY` | For the AI assistant | The app starts without it, but AI requests fail |
 | `CLOUDINARY_URL` | In production | Where uploads go: `cloudinary://<api_key>:<api_secret>@<cloud_name>`, from an API key used only by Sohokari. Without it, files are saved on the server's disk, which Render wipes on every redeploy and sleep. Set it before deploying a version that uses it |
 | `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` | Only for the first admin | Creates an admin at startup if there is none. Remove both after the first login |
+| `SPRINGDOC_ENABLED` | No | `true` serves the API docs at `/v3/api-docs` and `/swagger-ui.html`. Off by default, so leave it unset in production |
 
 ## Web (Vercel)
 

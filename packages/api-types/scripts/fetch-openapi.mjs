@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Fetch live OpenAPI from a running Sohokari backend and overwrite openapi.json.
- * Usage: OPENAPI_URL=https://host/v3/api-docs npm run fetch-openapi
+ * Usage: OPENAPI_URL=http://localhost:8080/v3/api-docs npm run fetch-openapi
+ * The backend serves its docs only when started with SPRINGDOC_ENABLED=true, so run one locally.
  */
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -10,7 +11,7 @@ import { dirname, join } from "node:path";
 const root = dirname(fileURLToPath(import.meta.url));
 const url =
   process.env.OPENAPI_URL ||
-  "https://sohokari-backend.onrender.com/v3/api-docs";
+  "http://localhost:8080/v3/api-docs";
 
 const res = await fetch(url);
 if (!res.ok) {

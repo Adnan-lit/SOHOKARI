@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Client } from "@stomp/stompjs";
 import { chatApi, type ChatMessageResponse } from "@/api/chat";
 import { bookingsApi } from "@/api/bookings";
+import { chatPartnerId, mergeIncoming } from "@/lib/chat";
 import { createStompClient } from "@/lib/stomp";
 import { useAuthStore } from "@/store/authStore";
 
@@ -32,22 +33,16 @@ function ChatRoomInner() {
     enabled: !!bookingId,
   });
 
-  const otherUserId =
-    params.get("otherUserId") ||
-    (booking.data
-      ? booking.data.customerId === userId
-        ? undefined
-        : booking.data.customerId
-      : undefined);
-
-  // Resolve receiver: if customer, need provider user id from conversations or booking
+  // The fallback when the booking doesn't say who the provider's user is (an older backend).
   const conversations = useQuery({
     queryKey: ["conversations"],
     queryFn: () => chatApi.getConversations(),
   });
 
+  // The backend now works out the receiver itself; it is still sent because an older backend requires it.
   const receiverId =
-    otherUserId ||
+    chatPartnerId(bookingId, userId, booking.data) ||
+    params.get("otherUserId") ||
     conversations.data?.find((c) => c.bookingId === bookingId)?.otherUserId ||
     "";
 
@@ -62,15 +57,13 @@ function ChatRoomInner() {
       }
       stompRef.current = client;
       client.onConnect = () => {
-        client.subscribe(`/topic/chat.${bookingId}`, (frame) => {
+        // The backend delivers each message to its receiver's own queue, for all of their chats.
+        client.subscribe("/user/queue/messages", (frame) => {
           try {
             const msg = JSON.parse(frame.body) as ChatMessageResponse;
-            setLive((prev) =>
-              prev.some((m) => m.messageId === msg.messageId)
-                ? prev
-                : [...prev, msg],
-            );
-            void qc.invalidateQueries({ queryKey: ["messages", bookingId] });
+            setLive((prev) => mergeIncoming(prev, msg, bookingId));
+            // Seen as it arrives, so it doesn't count as unread.
+            if (msg.bookingId === bookingId) void chatApi.markAsRead(bookingId).catch(() => {});
           } catch {
             /* ignore malformed */
           }
@@ -82,7 +75,7 @@ function ChatRoomInner() {
       active = false;
       void stompRef.current?.deactivate();
     };
-  }, [bookingId, qc]);
+  }, [bookingId]);
 
   const allMessages = [...(messages.data ?? []), ...live].filter(
     (m, i, arr) => arr.findIndex((x) => x.messageId === m.messageId) === i,

@@ -7,6 +7,8 @@ export type BookingResponse = {
   customerId: string;
   customerName: string;
   providerId: string;
+  /** The provider's user id, for chat. Missing from a backend older than this field. */
+  providerUserId?: string | null;
   providerName: string;
   providerPhoto?: string;
   serviceCategory: string;

@@ -11,12 +11,15 @@ import { categoryLabel } from "@/lib/category";
 import { isCompletedLike } from "@/lib/booking-status";
 import { bookingReason } from "@/lib/booking-reason";
 import { invoiceHref } from "@/lib/invoice";
+import { errorMessage } from "@/api/errors";
 
 export default function ProviderBookingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useI18n();
   const qc = useQueryClient();
   const [rejectReason, setRejectReason] = useState("");
+  // Why the last action failed, e.g. starting a job more than an hour before its booked time.
+  const [actionError, setActionError] = useState("");
 
   const booking = useQuery({
     queryKey: ["booking", id],
@@ -30,22 +33,19 @@ export default function ProviderBookingDetailPage() {
     void qc.invalidateQueries({ queryKey: ["provider-bookings-all"] });
   };
 
-  const accept = useMutation({
-    mutationFn: () => bookingsApi.accept(id),
+  const handlers = {
+    onMutate: () => setActionError(""),
     onSuccess: refresh,
-  });
+    onError: (e: unknown) => setActionError(errorMessage(e)),
+  };
+  const accept = useMutation({ mutationFn: () => bookingsApi.accept(id), ...handlers });
   const reject = useMutation({
     mutationFn: () => bookingsApi.reject(id, rejectReason || "Unavailable"),
-    onSuccess: refresh,
+    ...handlers,
   });
-  const start = useMutation({
-    mutationFn: () => bookingsApi.start(id),
-    onSuccess: refresh,
-  });
-  const complete = useMutation({
-    mutationFn: () => bookingsApi.complete(id),
-    onSuccess: refresh,
-  });
+  const start = useMutation({ mutationFn: () => bookingsApi.start(id), ...handlers });
+  const complete = useMutation({ mutationFn: () => bookingsApi.complete(id), ...handlers });
+  const busy = accept.isPending || reject.isPending || start.isPending || complete.isPending;
 
   if (booking.isLoading) return <p>{t("common.loading")}</p>;
   if (!booking.data) return <p className="text-rose-600">Not found</p>;
@@ -83,8 +83,9 @@ export default function ProviderBookingDetailPage() {
             <>
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => accept.mutate()}
-                className="rounded-lg bg-emerald-500 px-4 py-2 text-sm text-white"
+                className="rounded-lg bg-emerald-500 px-4 py-2 text-sm text-white disabled:opacity-60"
               >
                 {t("bookings.accept")}
               </button>
@@ -96,8 +97,9 @@ export default function ProviderBookingDetailPage() {
               />
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => reject.mutate()}
-                className="rounded-lg border border-rose-300 px-4 py-2 text-sm text-rose-600"
+                className="rounded-lg border border-rose-300 px-4 py-2 text-sm text-rose-600 disabled:opacity-60"
               >
                 {t("bookings.reject")}
               </button>
@@ -106,8 +108,9 @@ export default function ProviderBookingDetailPage() {
           {b.status === "ACCEPTED" && (
             <button
               type="button"
+              disabled={busy}
               onClick={() => start.mutate()}
-              className="rounded-lg bg-violet-500 px-4 py-2 text-sm text-white"
+              className="rounded-lg bg-violet-500 px-4 py-2 text-sm text-white disabled:opacity-60"
             >
               {t("bookings.startService")}
             </button>
@@ -115,8 +118,9 @@ export default function ProviderBookingDetailPage() {
           {b.status === "IN_PROGRESS" && (
             <button
               type="button"
+              disabled={busy}
               onClick={() => complete.mutate()}
-              className="rounded-lg bg-emerald-500 px-4 py-2 text-sm text-white"
+              className="rounded-lg bg-emerald-500 px-4 py-2 text-sm text-white disabled:opacity-60"
             >
               {t("bookings.markComplete")}
             </button>
@@ -130,6 +134,11 @@ export default function ProviderBookingDetailPage() {
             </Link>
           )}
         </div>
+        {actionError && (
+          <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">
+            {actionError}
+          </p>
+        )}
       </div>
     </div>
   );

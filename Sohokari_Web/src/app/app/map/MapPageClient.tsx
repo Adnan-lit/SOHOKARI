@@ -11,6 +11,7 @@ import {
   type ServiceCategory,
 } from "@/lib/config";
 import { useI18n } from "@/store/i18n";
+import { categoryLabel } from "@/lib/category";
 
 const MapView = dynamic(() => import("@/components/map/MapView"), {
   ssr: false,
@@ -72,10 +73,10 @@ export default function MapPageClient() {
           onChange={(e) => setCategory(e.target.value as ServiceCategory | "")}
           className="rounded-lg border border-slate-300 px-3 py-2"
         >
-          <option value="">All categories</option>
+          <option value="">{t("common.allCategories")}</option>
           {SERVICE_CATEGORIES.map((c) => (
             <option key={c.key} value={c.key}>
-              {c.label}
+              {categoryLabel(c.key, t)}
             </option>
           ))}
         </select>
@@ -91,7 +92,7 @@ export default function MapPageClient() {
             >
               <p className="font-semibold">{p.name}</p>
               <p className="text-slate-500">
-                {p.serviceCategory}
+                {categoryLabel(p.serviceCategory, t)}
                 {p.distanceKm != null ? ` · ${p.distanceKm.toFixed(1)} km` : ""}
               </p>
             </Link>

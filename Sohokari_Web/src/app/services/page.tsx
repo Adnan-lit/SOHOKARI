@@ -5,9 +5,10 @@ import {
   searchProviders,
 } from "@/lib/public-api";
 import type { ServiceCategory } from "@sohokari/api-types";
+import { categoryLabel } from "@/lib/category";
 
 export const metadata: Metadata = {
-  title: "Find local services · Sohokari",
+  title: "Find local services",
   description:
     "Search electricians, plumbers, cleaners and more near you on Sohokari.",
   openGraph: {
@@ -117,7 +118,7 @@ export default async function ServicesPage({ searchParams }: Props) {
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-slate-500">
-                  {(p.serviceCategory ?? "SERVICE").replaceAll("_", " ")}
+                  {categoryLabel(p.serviceCategory) || "Service"}
                   {p.hourlyRate != null ? ` · ৳${p.hourlyRate}/hr` : ""}
                 </p>
               </Link>

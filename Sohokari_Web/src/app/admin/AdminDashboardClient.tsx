@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
 import { useI18n } from "@/store/i18n";
+import { categoryLabel } from "@/lib/category";
 
 export default function AdminDashboardClient() {
   const { t } = useI18n();
@@ -45,7 +46,7 @@ export default function AdminDashboardClient() {
                   {p.email} · {p.phone}
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
-                  {p.serviceCategory} · status {p.verificationStatus}
+                  {categoryLabel(p.serviceCategory, t)} · status {p.verificationStatus}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-3 text-sm">
                   {p.nidImage && (

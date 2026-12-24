@@ -1,10 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import type { ProviderSummaryResponse } from "@/api/providers";
 import type { RecommendationResponse } from "@/api/ai";
+import { categoryLabel } from "@/lib/category";
+import { useI18n } from "@/store/i18n";
 
 type CardProvider = ProviderSummaryResponse | RecommendationResponse;
 
 export function ProviderCard({ provider }: { provider: CardProvider }) {
+  const { t } = useI18n();
   return (
     <Link
       href={`/app/providers/${provider.providerId}`}
@@ -30,7 +35,7 @@ export function ProviderCard({ provider }: { provider: CardProvider }) {
             </span>
           </div>
           <p className="mt-1 text-sm text-slate-500">
-            {provider.serviceCategory.replaceAll("_", " ")}
+            {categoryLabel(provider.serviceCategory, t)}
             {provider.hourlyRate != null ? ` · ৳${provider.hourlyRate}/hr` : ""}
           </p>
           <p className="mt-1 text-sm text-amber-600">

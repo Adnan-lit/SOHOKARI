@@ -63,12 +63,12 @@ export default function ProfilePage() {
             <p className="font-semibold">{name}</p>
             <p className="text-sm text-slate-500">{email}</p>
             <p className="text-xs text-slate-400">
-              Unread alerts: {unread.data ?? 0}
+              {t("profile.unreadAlerts")}: {unread.data ?? 0}
             </p>
           </div>
         </div>
         <label className="mt-4 inline-block cursor-pointer text-sm text-emerald-600 hover:underline">
-          Upload photo
+          {t("profile.uploadPhoto")}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onUpload} />
         </label>
       </div>

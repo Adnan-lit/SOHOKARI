@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchProvider, fetchProviderReviews } from "@/lib/public-api";
+import { categoryLabel } from "@/lib/category";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -8,15 +9,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const provider = await fetchProvider(id);
   if (!provider) {
-    return { title: "Provider not found · Sohokari" };
+    return { title: "Provider not found" };
   }
-  const category = (provider.serviceCategory ?? "SERVICE").replaceAll("_", " ");
+  const category = categoryLabel(provider.serviceCategory) || "Service";
   const title = `${provider.name} · ${category}`;
   const description =
     provider.bio?.slice(0, 155) ||
     `Book ${provider.name} for ${category} on Sohokari.`;
   return {
-    title: `${title} · Sohokari`,
+    title,
     description,
     openGraph: {
       title,
@@ -65,7 +66,7 @@ export default async function PublicProviderPage({ params }: Props) {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h1 className="text-3xl font-bold text-slate-900">{provider.name}</h1>
           <p className="mt-2 text-slate-600">
-            {(provider.serviceCategory ?? "SERVICE").replaceAll("_", " ")}
+            {categoryLabel(provider.serviceCategory) || "Service"}
             {provider.hourlyRate != null ? ` · ৳${provider.hourlyRate}/hr` : ""}
           </p>
           <p className="mt-2 text-amber-600">

@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { aiApi, type AiChatResponse } from "@/api/ai";
 import { DEFAULT_LOCATION } from "@/lib/config";
 import { useI18n } from "@/store/i18n";
+import { categoryLabel } from "@/lib/category";
 
 export default function AIChatPage() {
   const { t } = useI18n();
@@ -88,7 +89,7 @@ export default function AIChatPage() {
                     href={`/app/providers/${p.providerId}`}
                     className="block rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm hover:bg-emerald-100"
                   >
-                    {p.name} · {p.serviceCategory} · ★{" "}
+                    {p.name} · {categoryLabel(p.serviceCategory, t)} · ★{" "}
                     {(p.averageRating ?? 0).toFixed(1)}
                   </Link>
                 ))}

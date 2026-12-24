@@ -4,7 +4,7 @@ import { create } from "zustand";
 
 type Locale = "en" | "bn";
 
-const translations: Record<Locale, Record<string, string>> = {
+export const translations: Record<Locale, Record<string, string>> = {
   en: {
     "app.name": "Sohokari",
     "common.save": "Save Changes",
@@ -47,6 +47,19 @@ const translations: Record<Locale, Record<string, string>> = {
     "provider.availability": "Availability",
     "admin.title": "Admin Dashboard",
     "admin.pending": "Pending Verifications",
+    "category.ELECTRICIAN": "Electrician",
+    "category.PLUMBER": "Plumber",
+    "category.CLEANER": "Cleaner",
+    "category.BUA": "House Maid",
+    "category.AC_CLEANER": "AC Service",
+    "category.REPAIRMAN": "Repairman",
+    "category.TECHNICIAN": "Technician",
+    "category.OTHER": "Other",
+    "common.allCategories": "All categories",
+    "search.allServices": "All services",
+    "home.mapView": "Map view",
+    "profile.unreadAlerts": "Unread alerts",
+    "profile.uploadPhoto": "Upload photo",
   },
   bn: {
     "app.name": "সহকারী",
@@ -90,6 +103,19 @@ const translations: Record<Locale, Record<string, string>> = {
     "provider.availability": "উপলব্ধতা",
     "admin.title": "অ্যাডমিন ড্যাশবোর্ড",
     "admin.pending": "মুলতুবি যাচাইকরণ",
+    "category.ELECTRICIAN": "ইলেকট্রিশিয়ান",
+    "category.PLUMBER": "প্লাম্বার",
+    "category.CLEANER": "ক্লিনার",
+    "category.BUA": "গৃহকর্মী",
+    "category.AC_CLEANER": "এসি সার্ভিস",
+    "category.REPAIRMAN": "মেরামতকারী",
+    "category.TECHNICIAN": "টেকনিশিয়ান",
+    "category.OTHER": "অন্যান্য",
+    "common.allCategories": "সব ক্যাটাগরি",
+    "search.allServices": "সব সেবা",
+    "home.mapView": "ম্যাপে দেখুন",
+    "profile.unreadAlerts": "অপঠিত নোটিফিকেশন",
+    "profile.uploadPhoto": "ছবি আপলোড করুন",
   },
 };
 

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { bookingsApi } from "@/api/bookings";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useI18n } from "@/store/i18n";
+import { categoryLabel } from "@/lib/category";
 
 export default function BookingsListPage() {
   const { t } = useI18n();
@@ -30,7 +31,7 @@ export default function BookingsListPage() {
             <div>
               <p className="font-semibold">{b.providerName}</p>
               <p className="text-sm text-slate-500">
-                {b.serviceCategory} · {b.scheduledDate} {b.scheduledTime}
+                {categoryLabel(b.serviceCategory, t)} · {b.scheduledDate} {b.scheduledTime}
               </p>
               <p className="text-sm text-slate-400">{b.address}</p>
             </div>

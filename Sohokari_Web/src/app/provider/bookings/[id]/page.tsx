@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookingsApi } from "@/api/bookings";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useI18n } from "@/store/i18n";
+import { categoryLabel } from "@/lib/category";
 
 export default function ProviderBookingDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -54,7 +55,7 @@ export default function ProviderBookingDetailPage() {
           <div>
             <h1 className="text-2xl font-bold">{b.customerName}</h1>
             <p className="text-slate-500">
-              {b.serviceCategory} · {b.scheduledDate} {b.scheduledTime}
+              {categoryLabel(b.serviceCategory, t)} · {b.scheduledDate} {b.scheduledTime}
             </p>
             <p className="mt-1 text-slate-500">{b.address}</p>
             {b.notes && <p className="mt-2 text-sm">{b.notes}</p>}

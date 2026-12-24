@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { providersApi } from "@/api/providers";
@@ -11,6 +11,7 @@ import {
   type ServiceCategory,
 } from "@/lib/config";
 import { useI18n } from "@/store/i18n";
+import { categoryLabel } from "@/lib/category";
 
 function SearchInner() {
   const params = useSearchParams();
@@ -35,10 +36,7 @@ function SearchInner() {
       }),
   });
 
-  const title = useMemo(
-    () => (query.category ? query.category.replaceAll("_", " ") : "All services"),
-    [query.category],
-  );
+  const title = query.category ? categoryLabel(query.category, t) : t("search.allServices");
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -61,10 +59,10 @@ function SearchInner() {
           onChange={(e) => setCategory(e.target.value as ServiceCategory | "")}
           className="rounded-lg border border-slate-300 px-3 py-2"
         >
-          <option value="">All categories</option>
+          <option value="">{t("common.allCategories")}</option>
           {SERVICE_CATEGORIES.map((c) => (
             <option key={c.key} value={c.key}>
-              {c.label}
+              {categoryLabel(c.key, t)}
             </option>
           ))}
         </select>

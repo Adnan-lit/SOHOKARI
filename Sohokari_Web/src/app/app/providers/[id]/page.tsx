@@ -5,9 +5,12 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { providersApi } from "@/api/providers";
 import { reviewsApi } from "@/api/reviews";
+import { categoryLabel } from "@/lib/category";
+import { useI18n } from "@/store/i18n";
 
 export default function ProviderProfilePage() {
   const { id } = useParams<{ id: string }>();
+  const { t } = useI18n();
 
   const profile = useQuery({
     queryKey: ["provider", id],
@@ -40,7 +43,7 @@ export default function ProviderProfilePage() {
           <div>
             <h1 className="text-3xl font-bold">{p.name}</h1>
             <p className="mt-1 text-slate-500">
-              {p.serviceCategory.replaceAll("_", " ")}
+              {categoryLabel(p.serviceCategory, t)}
               {p.hourlyRate != null ? ` · ৳${p.hourlyRate}/hr` : ""}
             </p>
             <p className="mt-2 text-amber-600">

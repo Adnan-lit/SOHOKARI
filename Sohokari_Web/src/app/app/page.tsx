@@ -10,6 +10,7 @@ import { ProviderCard } from "@/components/ProviderCard";
 import { DEFAULT_LOCATION, SERVICE_CATEGORIES } from "@/lib/config";
 import { useAuthStore } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
+import { categoryLabel } from "@/lib/category";
 
 export default function CustomerHomePage() {
   const { name } = useAuthStore();
@@ -81,7 +82,7 @@ export default function CustomerHomePage() {
               href={`/app/search?category=${c.key}`}
               className="rounded-2xl border border-slate-200 bg-white px-4 py-5 text-center font-medium text-slate-800 shadow-sm hover:border-emerald-300"
             >
-              {c.label}
+              {categoryLabel(c.key, t)}
             </Link>
           ))}
         </div>
@@ -91,7 +92,7 @@ export default function CustomerHomePage() {
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{t("home.nearbyProviders")}</h2>
           <Link href="/app/map" className="text-sm text-emerald-600">
-            Map view
+            {t("home.mapView")}
           </Link>
         </div>
         {nearby.isLoading && <p className="text-slate-500">{t("common.loading")}</p>}

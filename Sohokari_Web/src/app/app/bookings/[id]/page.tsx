@@ -10,6 +10,7 @@ import { paymentsApi, type PaymentMethod } from "@/api/payments";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAuthStore } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
+import { categoryLabel } from "@/lib/category";
 
 export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -96,7 +97,7 @@ export default function BookingDetailPage() {
               {role === "CUSTOMER" ? b.providerName : b.customerName}
             </h1>
             <p className="mt-1 text-slate-500">
-              {b.serviceCategory} · {b.scheduledDate} {b.scheduledTime}
+              {categoryLabel(b.serviceCategory, t)} · {b.scheduledDate} {b.scheduledTime}
             </p>
             <p className="mt-1 text-slate-500">{b.address}</p>
             {b.notes && <p className="mt-2 text-sm text-slate-600">{b.notes}</p>}

@@ -36,6 +36,8 @@ public class Notification {
         BOOKING_STARTED,
         BOOKING_COMPLETED,
         NEW_MESSAGE,
-        REVIEW_RECEIVED
+        REVIEW_RECEIVED,
+        VERIFICATION_APPROVED,
+        VERIFICATION_REJECTED
     }
 }

@@ -39,6 +39,7 @@ public class ProviderProfileResponse {
     private Boolean tradeLicenseVerified;
     private String tradeLicenseImage;
     private VerificationStatus verificationStatus;
+    private String verificationNote;      // owner and admin only; null in the public profile
 
     // Badges
     private List<String> badges;

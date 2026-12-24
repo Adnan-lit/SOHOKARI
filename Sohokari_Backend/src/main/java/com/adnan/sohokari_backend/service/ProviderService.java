@@ -48,6 +48,7 @@ public class ProviderService {
         profile.setNidImage(null);
         profile.setTradeLicenseImage(null);
         profile.setPaymentMobileNumber(null);
+        profile.setVerificationNote(null);
         return profile;
     }
 
@@ -127,6 +128,7 @@ public class ProviderService {
         provider.setNidImage(documents.get(0));
         provider.setTradeLicenseImage(hasLicence ? documents.get(1) : null);
         provider.setVerificationStatus(com.adnan.sohokari_backend.model.VerificationStatus.PENDING_REVIEW);
+        provider.setVerificationNote(null);
         provider.setUpdatedAt(java.time.LocalDateTime.now());
         
         providerRepository.save(provider);
@@ -230,6 +232,7 @@ public class ProviderService {
         res.setTradeLicenseVerified(provider.getTradeLicenseVerified());
         res.setTradeLicenseImage(fileService.documentLink(provider.getTradeLicenseImage()));
         res.setVerificationStatus(provider.getVerificationStatus());
+        res.setVerificationNote(provider.getVerificationNote());
         res.setBadges(provider.getBadges());
         res.setPortfolio(provider.getPortfolio());
         res.setAcceptedPaymentMethods(provider.getAcceptedPaymentMethods());

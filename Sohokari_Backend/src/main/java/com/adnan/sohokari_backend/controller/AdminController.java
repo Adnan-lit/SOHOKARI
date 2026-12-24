@@ -1,5 +1,6 @@
 package com.adnan.sohokari_backend.controller;
 
+import com.adnan.sohokari_backend.dto.request.VerificationDecisionRequest;
 import com.adnan.sohokari_backend.dto.response.ApiResponse;
 import com.adnan.sohokari_backend.dto.response.ProviderProfileResponse;
 import com.adnan.sohokari_backend.service.AdminService;
@@ -28,14 +29,17 @@ public class AdminController {
     @PostMapping("/verifications/{providerId}/approve")
     public ResponseEntity<ApiResponse<ProviderProfileResponse>> approveVerification(@PathVariable String providerId) {
         return ResponseEntity.ok(
-                ApiResponse.ok("Verification approved", adminService.verifyProvider(providerId, true))
+                ApiResponse.ok("Verification approved", adminService.verifyProvider(providerId, true, null))
         );
     }
 
     @PostMapping("/verifications/{providerId}/reject")
-    public ResponseEntity<ApiResponse<ProviderProfileResponse>> rejectVerification(@PathVariable String providerId) {
+    public ResponseEntity<ApiResponse<ProviderProfileResponse>> rejectVerification(
+            @PathVariable String providerId,
+            @RequestBody(required = false) VerificationDecisionRequest body) {
+        String reason = body != null ? body.getReason() : null;
         return ResponseEntity.ok(
-                ApiResponse.ok("Verification rejected", adminService.verifyProvider(providerId, false))
+                ApiResponse.ok("Verification rejected", adminService.verifyProvider(providerId, false, reason))
         );
     }
 }

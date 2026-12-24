@@ -57,6 +57,7 @@ public class Provider {
     private String tradeLicenseImage;
     private Boolean tradeLicenseVerified = false;
     private VerificationStatus verificationStatus = VerificationStatus.UNVERIFIED;
+    private String verificationNote;      // the admin's reason for a rejection, shown to the provider
 
     // Badges assigned to this provider
     private List<String> badges;

@@ -95,6 +95,39 @@ class ProviderServiceTest {
     }
 
     @Test
+    void ownerSeesTheVerificationNote() {
+        Provider provider = provider();
+        provider.setVerificationNote("NID photo is cut off");
+
+        assertThat(service.mapToFullProfile(user(), provider).getVerificationNote()).isEqualTo("NID photo is cut off");
+    }
+
+    @Test
+    void publicProfileHidesTheVerificationNote() {
+        Provider provider = provider();
+        provider.setVerificationNote("NID photo is cut off");
+        when(providers.findById("p1")).thenReturn(Optional.of(provider));
+        when(users.findById("u1")).thenReturn(Optional.of(user()));
+
+        assertThat(service.getPublicProfile("p1").getVerificationNote()).isNull();
+    }
+
+    @Test
+    void resubmittingClearsTheNote() {
+        Provider provider = provider();
+        provider.setVerificationNote("NID photo is cut off");
+        when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
+        when(providers.findByUserId("u1")).thenReturn(Optional.of(provider));
+        when(files.makeDocumentsPrivate("u1", "a", "b")).thenReturn(List.of("private:pa.jpg", "private:pb.png"));
+
+        service.submitVerification("p@example.com", verification("a", "b"));
+
+        ArgumentCaptor<Provider> saved = ArgumentCaptor.forClass(Provider.class);
+        verify(providers).save(saved.capture());
+        assertThat(saved.getValue().getVerificationNote()).isNull();
+    }
+
+    @Test
     void submittingStoresPrivateReferencesAndWaitsForReview() {
         when(users.findByEmail("p@example.com")).thenReturn(Optional.of(user()));
         when(providers.findByUserId("u1")).thenReturn(Optional.of(provider()));

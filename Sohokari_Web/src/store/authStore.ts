@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { authApi } from "@/api/auth";
 import { setForceLogoutHandler } from "@/api/client";
+import { queryClient } from "@/lib/queryClient";
 import type {
   LoginRequest,
   RegisterCustomerRequest,
@@ -19,6 +20,7 @@ const PHOTO_KEY = "sohokari_photo";
 const store = (k: string, v: string) => localStorage.setItem(k, v);
 const load = (k: string) => localStorage.getItem(k);
 const remove = (k: string) => localStorage.removeItem(k);
+const savePhoto = (url: string | null | undefined) => (url ? store(PHOTO_KEY, url) : remove(PHOTO_KEY));
 
 interface AuthState {
   userId: string | null;
@@ -48,11 +50,13 @@ const applySession = (
     profilePhoto?: string;
   },
 ) => {
+  // Someone else may be signing in on this tab: nothing cached for the last person may show.
+  queryClient.clear();
   store(ROLE_KEY, data.role);
   store(NAME_KEY, data.name);
   store(EMAIL_KEY, data.email);
   store(USERID_KEY, data.userId);
-  if (data.profilePhoto) store(PHOTO_KEY, data.profilePhoto);
+  savePhoto(data.profilePhoto);
   set({
     userId: data.userId,
     name: data.name,
@@ -87,14 +91,16 @@ export const useAuthStore = create<AuthState>((set, get) => {
           set({ hydrated: true, isLoggedIn: false });
           return;
         }
-        const cachedName = load(NAME_KEY);
-        const cachedPhoto = load(PHOTO_KEY);
+        // The user id is known only when the backend's profile answered; its photo is current then too.
+        // Otherwise (the backend was slow) keep what was saved at sign-in.
+        const fromProfile = res.data.userId != null;
+        if (fromProfile) savePhoto(res.data.profilePhoto);
         set({
           userId: res.data.userId ?? load(USERID_KEY),
-          name: res.data.name ?? cachedName,
+          name: res.data.name ?? load(NAME_KEY),
           email: res.data.email ?? load(EMAIL_KEY),
           role: res.data.role,
-          profilePhoto: cachedPhoto,
+          profilePhoto: fromProfile ? res.data.profilePhoto : load(PHOTO_KEY),
           isLoggedIn: true,
           hydrated: true,
         });
@@ -142,6 +148,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         /* ignore */
       }
       [ROLE_KEY, NAME_KEY, EMAIL_KEY, USERID_KEY, PHOTO_KEY].forEach(remove);
+      queryClient.clear();
       set({
         userId: null,
         name: null,
@@ -153,8 +160,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     setProfilePhoto: (url) => {
-      if (url) store(PHOTO_KEY, url);
-      else remove(PHOTO_KEY);
+      savePhoto(url);
       set({ profilePhoto: url });
     },
 

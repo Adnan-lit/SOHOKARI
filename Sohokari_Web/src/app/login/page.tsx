@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { errorMessage } from "@/api/errors";
+import { safeNext } from "@/lib/next-path";
 import { useAuthStore, roleHome } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
 
@@ -19,9 +21,11 @@ export default function LoginPage() {
     setError("");
     try {
       const role = await login({ email, password });
-      router.replace(roleHome(role));
+      // "Sign in to book" links here with ?next=/app/providers/<id>; go back there.
+      const next = safeNext(new URLSearchParams(window.location.search).get("next"), role);
+      router.replace(next ?? roleHome(role));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(errorMessage(err, "Login failed"));
     }
   };
 

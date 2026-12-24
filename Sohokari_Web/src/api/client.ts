@@ -1,5 +1,6 @@
-import axios, { AxiosError } from "axios";
+import axios from "axios";
 import { API_TIMEOUT } from "@/lib/config";
+import { attachErrorMessages } from "./errors";
 
 let _onForceLogout: (() => void) | null = null;
 export const setForceLogoutHandler = (fn: () => void) => {
@@ -13,16 +14,6 @@ const client = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
-client.interceptors.response.use(
-  (response) => response,
-  async (error: AxiosError<{ message?: string }>) => {
-    if (error.response?.status === 401) {
-      _onForceLogout?.();
-    }
-    const message =
-      error.response?.data?.message ?? error.message ?? "Something went wrong";
-    return Promise.reject(new Error(message));
-  },
-);
+attachErrorMessages(client, () => _onForceLogout?.());
 
 export default client;

@@ -1,15 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { useAuthStore } from "@/store/authStore";
 import { useI18n } from "@/store/i18n";
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
-  },
-});
 
 function HydrateAuth({ children }: { children: React.ReactNode }) {
   const hydrate = useAuthStore((s) => s.hydrate);

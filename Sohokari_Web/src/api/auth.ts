@@ -6,6 +6,8 @@ import type {
   ApiResponse,
   UserRole,
 } from "@/types/models";
+import type { UserSession } from "@/lib/user-session";
+import { attachErrorMessages } from "./errors";
 
 export type SessionUser = {
   userId: string;
@@ -20,6 +22,9 @@ const authClient = axios.create({
   withCredentials: true,
   headers: { "Content-Type": "application/json" },
 });
+
+// Sign-in and sign-up errors show the backend's reason, e.g. "Invalid email or password".
+attachErrorMessages(authClient);
 
 export const authApi = {
   login: async (data: LoginRequest) => {
@@ -44,15 +49,7 @@ export const authApi = {
     return res;
   },
   me: async () => {
-    const { data: res } = await authClient.get<
-      ApiResponse<{
-        userId: string | null;
-        role: UserRole | null;
-        email: string | null;
-        name: string | null;
-        hasSession: boolean;
-      }>
-    >("/me");
+    const { data: res } = await authClient.get<ApiResponse<UserSession>>("/me");
     return res;
   },
   logout: async () => {

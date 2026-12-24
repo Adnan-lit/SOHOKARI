@@ -33,6 +33,8 @@ export type ProviderProfileResponse = {
   tradeLicenseVerified: boolean;
   tradeLicenseImage?: string;
   verificationStatus?: VerificationStatus;
+  /** The admin's reason for a rejection. Only the provider and admins see it. */
+  verificationNote?: string | null;
   badges?: string[];
   memberSince?: string;
   acceptedPaymentMethods?: ("CASH" | "BKASH" | "NAGAD" | "ROCKET")[];

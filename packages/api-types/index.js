@@ -20,3 +20,11 @@ export const BOOKING_STATUSES = [
   "REJECTED",
   "CANCELLED",
 ];
+
+/** Categories whose providers need a trade licence. The backend's list is AuthService.TRADE_LICENSE_REQUIRED. */
+export const TRADE_LICENSE_REQUIRED = ["ELECTRICIAN", "PLUMBER", "AC_CLEANER", "REPAIRMAN"];
+
+/** Whether a provider in this category needs a trade licence. */
+export function requiresTradeLicense(category) {
+  return category != null && TRADE_LICENSE_REQUIRED.includes(category);
+}

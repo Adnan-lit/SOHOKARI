@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { DEFAULT_LOCATION, SERVICE_CATEGORIES, type ServiceCategory } from "@/lib/config";
+import { requiresTradeLicense } from "@sohokari/api-types";
 
 export default function RegisterProviderPage() {
   const router = useRouter();
@@ -19,6 +20,8 @@ export default function RegisterProviderPage() {
     serviceCategory: "ELECTRICIAN" as ServiceCategory,
   });
   const [error, setError] = useState("");
+  // Only some trades need a licence (the backend refuses sign-up without one for those).
+  const licenceNeeded = requiresTradeLicense(form.serviceCategory);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -66,10 +69,16 @@ export default function RegisterProviderPage() {
           {(["name", "email", "phone", "password", "nid", "tradeLicense"] as const).map(
             (field) => (
               <label key={field} className="block text-sm font-medium capitalize text-slate-700">
-                {field === "nid" ? "NID" : field === "tradeLicense" ? "Trade License" : field}
+                {field === "nid"
+                  ? "NID"
+                  : field === "tradeLicense"
+                    ? licenceNeeded
+                      ? "Trade License"
+                      : "Trade License (optional)"
+                    : field}
                 <input
                   type={field === "password" ? "password" : field === "email" ? "email" : "text"}
-                  required
+                  required={field !== "tradeLicense" || licenceNeeded}
                   value={form[field]}
                   onChange={(e) => setForm({ ...form, [field]: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-emerald-500"

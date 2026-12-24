@@ -55,4 +55,10 @@ export declare const SERVICE_CATEGORIES: { key: ServiceCategory; label: string }
 
 export declare const BOOKING_STATUSES: BookingStatus[];
 
+/** Categories whose providers need a trade licence. */
+export declare const TRADE_LICENSE_REQUIRED: ServiceCategory[];
+
+/** Whether a provider in this category needs a trade licence. */
+export declare function requiresTradeLicense(category: string | null | undefined): boolean;
+
 export type * from "./generated.js";

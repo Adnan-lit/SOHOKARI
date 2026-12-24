@@ -70,6 +70,12 @@ export const translations: Record<Locale, Record<string, string>> = {
     "bookings.cancelReasonPlaceholder": "Reason (optional)",
     "bookings.confirmCancel": "Yes, cancel booking",
     "bookings.keepBooking": "Keep booking",
+    "verification.underReview": "Your documents are under review.",
+    "verification.approved": "You're verified. Customers see a Verified badge on your profile.",
+    "verification.reason": "Reason",
+    "verification.sendAgain": "Please check your documents and send them again.",
+    "verification.uploaded": "✓ Uploaded",
+    "verification.optional": "(optional)",
   },
   bn: {
     "app.name": "সহকারী",
@@ -136,6 +142,12 @@ export const translations: Record<Locale, Record<string, string>> = {
     "bookings.cancelReasonPlaceholder": "কারণ (ঐচ্ছিক)",
     "bookings.confirmCancel": "হ্যাঁ, বুকিং বাতিল করুন",
     "bookings.keepBooking": "বুকিং রাখুন",
+    "verification.underReview": "আপনার কাগজপত্র যাচাই করা হচ্ছে।",
+    "verification.approved": "আপনি যাচাইকৃত। গ্রাহকরা আপনার প্রোফাইলে যাচাইকৃত ব্যাজ দেখেন।",
+    "verification.reason": "কারণ",
+    "verification.sendAgain": "অনুগ্রহ করে কাগজপত্র দেখে আবার পাঠান।",
+    "verification.uploaded": "✓ আপলোড হয়েছে",
+    "verification.optional": "(ঐচ্ছিক)",
   },
 };
 

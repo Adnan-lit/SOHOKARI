@@ -333,9 +333,8 @@ def search():
         status, reply = call("POST", "/providers/search", {"keyword": keyword})
         found = len(reply["data"]) if status == 200 else reply
         check(f"search {keyword!r} finds {expected}", (status, found) == (200, expected), f"{status} {found}")
-    # Known problem: the indexes are created in a different database, so these fail on an empty one.
     for path in ("/providers/nearby?lat=23.8&lng=90.4&radius=10", "/services/search?q=wiring"):
-        note(f"GET {path.split('?')[0]} on an empty database", call("GET", path)[0])
+        check(f"GET {path.split('?')[0]} works on an empty database", call("GET", path)[0] == 200)
 
 
 def tokens(customer):

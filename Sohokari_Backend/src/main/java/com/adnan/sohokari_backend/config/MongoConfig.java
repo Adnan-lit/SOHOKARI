@@ -1,41 +1,43 @@
 package com.adnan.sohokari_backend.config;
-import com.mongodb.client.MongoClient;
+import com.mongodb.MongoCommandException;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.Indexes;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.bson.Document;
-import org.springframework.beans.factory.annotation.Value;
+import org.bson.conversions.Bson;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.mongodb.MongoDatabaseFactory;
 import org.springframework.data.mongodb.config.EnableMongoAuditing;
 
+@Slf4j
 @Configuration
 @EnableMongoAuditing
 @RequiredArgsConstructor
 public class MongoConfig {
 
-    private final MongoClient mongoClient;
-
-    @Value("${spring.data.mongodb.database:sohokari}")
-    private String dbName;
+    // The same factory the repositories use, so the indexes land in the database that holds the data.
+    private final MongoDatabaseFactory mongoDatabaseFactory;
 
     @PostConstruct
     public void createIndexes() {
-        MongoDatabase db = mongoClient.getDatabase(dbName);
+        MongoDatabase db = mongoDatabaseFactory.getMongoDatabase();
+        log.info("Building indexes in database {}", db.getName());
 
         // ── providers collection ──────────────────────────────────────────
         MongoCollection<Document> providers = db.getCollection("providers");
 
         // 2dsphere index for location queries (nearby search)
-        providers.createIndex(
+        ensureIndex(providers,
                 Indexes.geo2dsphere("location"),
                 new IndexOptions().name("location_2dsphere")
         );
 
         // Text index for smart search (search by name, skills, bio, category)
-        providers.createIndex(
+        ensureIndex(providers,
                 Indexes.compoundIndex(
                         new Document("serviceCategory", "text"),
                         new Document("skills",          "text"),
@@ -47,7 +49,7 @@ public class MongoConfig {
 
         // ── users collection ──────────────────────────────────────────────
         MongoCollection<Document> users = db.getCollection("users");
-        providers.createIndex(
+        ensureIndex(providers,
                 Indexes.ascending("userId"),
                 new IndexOptions().unique(true).name("userId_unique")
         );
@@ -55,19 +57,19 @@ public class MongoConfig {
         MongoCollection<Document> bookings = db.getCollection("bookings");
 
         // Index for customer's booking history
-        bookings.createIndex(
+        ensureIndex(bookings,
                 Indexes.ascending("customerId"),
                 new IndexOptions().name("booking_customerId")
         );
 
         // Index for provider's booking history
-        bookings.createIndex(
+        ensureIndex(bookings,
                 Indexes.ascending("providerId"),
                 new IndexOptions().name("booking_providerId")
         );
 
         // Compound index to prevent double booking
-        bookings.createIndex(
+        ensureIndex(bookings,
                 Indexes.compoundIndex(
                         Indexes.ascending("providerId"),
                         Indexes.ascending("scheduledDate"),
@@ -79,13 +81,13 @@ public class MongoConfig {
         MongoCollection<Document> reviews = db.getCollection("reviews");
 
         // Unique index: one review per booking
-        reviews.createIndex(
+        ensureIndex(reviews,
                 Indexes.ascending("bookingId"),
                 new IndexOptions().unique(true).name("review_bookingId_unique")
         );
 
         // Index for fetching provider's reviews
-        reviews.createIndex(
+        ensureIndex(reviews,
                 Indexes.ascending("providerId"),
                 new IndexOptions().name("review_providerId")
         );
@@ -93,15 +95,15 @@ public class MongoConfig {
         // ── payments collection ───────────────────────────────────────────────
         MongoCollection<Document> payments = db.getCollection("payments");
 
-        payments.createIndex(
+        ensureIndex(payments,
                 Indexes.ascending("bookingId"),
                 new IndexOptions().unique(true).name("payment_bookingId_unique")
         );
-        payments.createIndex(
+        ensureIndex(payments,
                 Indexes.ascending("providerId"),
                 new IndexOptions().name("payment_providerId")
         );
-        payments.createIndex(
+        ensureIndex(payments,
                 Indexes.ascending("customerId"),
                 new IndexOptions().name("payment_customerId")
         );
@@ -109,14 +111,14 @@ public class MongoConfig {
         // ── notifications collection ──────────────────────────────────────────
         MongoCollection<Document> notifications = db.getCollection("notifications");
 
-        notifications.createIndex(
+        ensureIndex(notifications,
                 Indexes.compoundIndex(
                         Indexes.ascending("userId"),
                         Indexes.descending("createdAt")
                 ),
                 new IndexOptions().name("notif_userId_createdAt")
         );
-        notifications.createIndex(
+        ensureIndex(notifications,
                 Indexes.compoundIndex(
                         Indexes.ascending("userId"),
                         Indexes.ascending("read")
@@ -127,12 +129,23 @@ public class MongoConfig {
         // ── chat_messages collection ──────────────────────────────────────────
         MongoCollection<Document> chatMessages = db.getCollection("chat_messages");
 
-        chatMessages.createIndex(
+        ensureIndex(chatMessages,
                 Indexes.compoundIndex(
                         Indexes.ascending("chatId"),
                         Indexes.descending("timestamp")
                 ),
                 new IndexOptions().name("chat_chatId_timestamp")
         );
+    }
+
+    // The server refused this one index (a clash with an existing index, or duplicate values under a unique one):
+    // log it and build the rest. Anything else, like an unreachable database, still stops startup.
+    private void ensureIndex(MongoCollection<Document> collection, Bson keys, IndexOptions options) {
+        try {
+            collection.createIndex(keys, options);
+        } catch (MongoCommandException e) {
+            log.warn("Index {} on {} was not built: {}",
+                    options.getName(), collection.getNamespace().getCollectionName(), e.getErrorMessage());
+        }
     }
 }

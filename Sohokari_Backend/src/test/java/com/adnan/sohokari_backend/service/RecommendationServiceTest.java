@@ -45,4 +45,24 @@ class RecommendationServiceTest {
 
         assertThat(found).extracting(RecommendationResponse::getProviderId).containsExactlyInAnyOrder("unverified", "old");
     }
+
+    @Test
+    void recommendationsMarkOnlyApprovedProvidersVerified() {
+        User customer = new User();
+        customer.setId("c1");
+        customer.setEmail("c1@example.com");
+        when(users.findByEmail("c1@example.com")).thenReturn(Optional.of(customer));
+        when(providers.findByLocationNear(any(GeoJsonPoint.class), any(Distance.class))).thenReturn(List.of(
+                provider("approved", VerificationStatus.APPROVED),
+                provider("pending", VerificationStatus.PENDING_REVIEW),
+                provider("old", null)));
+
+        List<RecommendationResponse> found = service.recommend("c1@example.com", 23.8, 90.4, null, 10);
+
+        assertThat(found).extracting(RecommendationResponse::getProviderId, RecommendationResponse::getVerified)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("approved", true),
+                        org.assertj.core.groups.Tuple.tuple("pending", false),
+                        org.assertj.core.groups.Tuple.tuple("old", false));
+    }
 }

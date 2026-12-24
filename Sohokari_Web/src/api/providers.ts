@@ -54,6 +54,8 @@ export type ProviderSummaryResponse = {
   reputationScore?: number;
   totalCompletedBookings?: number;
   isAvailable: boolean;
+  /** The admin approved this provider's documents. Missing from a backend older than this field. */
+  verified?: boolean;
   badges?: string[];
   serviceArea?: string;
   distanceKm?: number;

@@ -12,6 +12,8 @@ import {
 } from "@/lib/config";
 import { useI18n } from "@/store/i18n";
 import { categoryLabel } from "@/lib/category";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { isVerified } from "@/lib/provider-status";
 
 const MapView = dynamic(() => import("@/components/map/MapView"), {
   ssr: false,
@@ -90,7 +92,10 @@ export default function MapPageClient() {
               href={`/app/providers/${p.providerId}`}
               className="block rounded-xl border border-slate-200 bg-white p-3 text-sm hover:border-emerald-300"
             >
-              <p className="font-semibold">{p.name}</p>
+              <p className="flex items-center gap-1.5 font-semibold">
+                {p.name}
+                {isVerified(p) && <VerifiedBadge label={t("provider.verified")} />}
+              </p>
               <p className="text-slate-500">
                 {categoryLabel(p.serviceCategory, t)}
                 {p.distanceKm != null ? ` · ${p.distanceKm.toFixed(1)} km` : ""}

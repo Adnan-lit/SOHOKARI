@@ -51,4 +51,20 @@ class SmartMatchServiceTest {
 
         assertThat(matched).extracting(RecommendationResponse::getProviderId).containsExactly("unverified");
     }
+
+    @Test
+    void smartMatchMarksOnlyApprovedProvidersVerified() {
+        when(providers.findByServiceCategory(eq(ServiceCategory.ELECTRICIAN), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(
+                electrician("approved", VerificationStatus.APPROVED),
+                electrician("unverified", VerificationStatus.UNVERIFIED))));
+        SmartMatchRequest req = new SmartMatchRequest();
+        req.setRequirementText("I need an electrician for wiring");
+
+        List<RecommendationResponse> matched = service.match("c1@example.com", req).getMatchedProviders();
+
+        assertThat(matched).extracting(RecommendationResponse::getProviderId, RecommendationResponse::getVerified)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("approved", true),
+                        org.assertj.core.groups.Tuple.tuple("unverified", false));
+    }
 }

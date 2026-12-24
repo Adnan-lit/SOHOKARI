@@ -16,6 +16,7 @@ public class RecommendationResponse {
     private Boolean isAvailable;
     private List<String> badges;
     private Double distanceKm;
+    private Boolean verified;      // the admin approved this provider's documents
 
     // Score breakdown
     private Double recommendationScore;

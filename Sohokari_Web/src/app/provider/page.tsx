@@ -94,7 +94,15 @@ export default function ProviderDashboardPage() {
         </div>
       </section>
 
-      {p?.verificationStatus && p.verificationStatus !== "APPROVED" && (
+      {p?.verificationStatus === "REJECTED" && (
+        <Link
+          href="/provider/verification"
+          className="block rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-800"
+        >
+          {t("provider.rejectedNotice")} →
+        </Link>
+      )}
+      {p?.verificationStatus && p.verificationStatus !== "APPROVED" && p.verificationStatus !== "REJECTED" && (
         <Link
           href="/provider/verification"
           className="block rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-800"

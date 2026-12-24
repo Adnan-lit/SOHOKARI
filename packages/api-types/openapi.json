@@ -173,6 +173,7 @@
           "customerId": { "type": "string" },
           "customerName": { "type": "string" },
           "providerId": { "type": "string" },
+          "providerUserId": { "type": "string" },
           "providerName": { "type": "string" },
           "providerPhoto": { "type": "string" },
           "serviceCategory": { "type": "string" },
@@ -238,6 +239,7 @@
           "verificationStatus": {
             "$ref": "#/components/schemas/VerificationStatus"
           },
+          "verificationNote": { "type": "string", "nullable": true },
           "badges": { "type": "array", "items": { "type": "string" } },
           "memberSince": { "type": "string" },
           "acceptedPaymentMethods": {
@@ -262,6 +264,7 @@
           "reputationScore": { "type": "number" },
           "totalCompletedBookings": { "type": "integer" },
           "isAvailable": { "type": "boolean" },
+          "verified": { "type": "boolean" },
           "badges": { "type": "array", "items": { "type": "string" } },
           "serviceArea": { "type": "string" },
           "distanceKm": { "type": "number" },
@@ -346,6 +349,7 @@
           "averageRating": { "type": "number" },
           "reputationScore": { "type": "number" },
           "isAvailable": { "type": "boolean" },
+          "verified": { "type": "boolean" },
           "badges": { "type": "array", "items": { "type": "string" } },
           "distanceKm": { "type": "number" },
           "recommendationScore": { "type": "number" }

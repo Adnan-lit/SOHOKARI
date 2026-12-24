@@ -15,6 +15,8 @@ export type RecommendationResponse = {
   badges?: string[];
   distanceKm?: number;
   recommendationScore?: number;
+  /** The admin approved this provider's documents. Missing from an older backend. */
+  verified?: boolean;
 };
 
 export type AiChatResponse = {

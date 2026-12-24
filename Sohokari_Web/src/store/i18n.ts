@@ -81,6 +81,9 @@ export const translations: Record<Locale, Record<string, string>> = {
     "admin.reasonPlaceholder": "Reason for rejecting (the provider sees it)",
     "admin.confirmApprove": "Approve {name}? Customers will see a Verified badge on their profile.",
     "admin.confirmReject": "Reject {name}'s documents? They will be asked to send them again.",
+    "provider.verified": "Verified",
+    "provider.notTakingBookings": "Not taking bookings right now",
+    "provider.rejectedNotice": "Your verification wasn't approved, so customers can't find or book you. Send your documents again from Verification.",
   },
   bn: {
     "app.name": "সহকারী",
@@ -158,6 +161,9 @@ export const translations: Record<Locale, Record<string, string>> = {
     "admin.reasonPlaceholder": "প্রত্যাখ্যানের কারণ (প্রোভাইডার দেখতে পাবেন)",
     "admin.confirmApprove": "{name} কে অনুমোদন করবেন? গ্রাহকরা তাঁর প্রোফাইলে যাচাইকৃত ব্যাজ দেখবেন।",
     "admin.confirmReject": "{name} এর কাগজপত্র প্রত্যাখ্যান করবেন? তাঁকে আবার পাঠাতে বলা হবে।",
+    "provider.verified": "যাচাইকৃত",
+    "provider.notTakingBookings": "এখন বুকিং নিচ্ছেন না",
+    "provider.rejectedNotice": "আপনার যাচাইকরণ অনুমোদিত হয়নি, তাই গ্রাহকরা আপনাকে খুঁজে পাবেন না বা বুক করতে পারবেন না। যাচাইকরণ পাতা থেকে আবার কাগজপত্র পাঠান।",
   },
 };
 

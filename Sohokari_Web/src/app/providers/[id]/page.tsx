@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchProvider, fetchProviderReviews } from "@/lib/public-api";
 import { categoryLabel } from "@/lib/category";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { canBook, isVerified } from "@/lib/provider-status";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -64,7 +66,10 @@ export default async function PublicProviderPage({ params }: Props) {
 
       <article className="mx-auto max-w-3xl space-y-6 px-4 py-8">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h1 className="text-3xl font-bold text-slate-900">{provider.name}</h1>
+          <h1 className="flex flex-wrap items-center gap-2 text-3xl font-bold text-slate-900">
+            {provider.name}
+            {isVerified(provider) && <VerifiedBadge />}
+          </h1>
           <p className="mt-2 text-slate-600">
             {categoryLabel(provider.serviceCategory) || "Service"}
             {provider.hourlyRate != null ? ` · ৳${provider.hourlyRate}/hr` : ""}
@@ -82,12 +87,16 @@ export default async function PublicProviderPage({ params }: Props) {
               Skills: {provider.skills.join(", ")}
             </p>
           )}
-          <Link
-            href={`/login?next=/app/providers/${provider.providerId}`}
-            className="mt-6 inline-flex rounded-xl bg-emerald-500 px-5 py-3 font-semibold text-white"
-          >
-            Sign in to book
-          </Link>
+          {canBook(provider) ? (
+            <Link
+              href={`/login?next=/app/providers/${provider.providerId}`}
+              className="mt-6 inline-flex rounded-xl bg-emerald-500 px-5 py-3 font-semibold text-white"
+            >
+              Sign in to book
+            </Link>
+          ) : (
+            <p className="mt-6 text-sm font-medium text-slate-500">Not taking bookings right now</p>
+          )}
         </div>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

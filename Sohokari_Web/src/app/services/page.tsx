@@ -6,6 +6,8 @@ import {
 } from "@/lib/public-api";
 import type { ServiceCategory } from "@sohokari/api-types";
 import { categoryLabel } from "@/lib/category";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { isVerified } from "@/lib/provider-status";
 
 export const metadata: Metadata = {
   title: "Find local services",
@@ -112,7 +114,10 @@ export default async function ServicesPage({ searchParams }: Props) {
                 className="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-emerald-300"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-semibold text-slate-900">{p.name}</h2>
+                  <h2 className="flex items-center gap-1.5 font-semibold text-slate-900">
+                    {p.name}
+                    {isVerified(p) && <VerifiedBadge />}
+                  </h2>
                   <span className="text-sm text-amber-600">
                     ★ {(p.averageRating ?? 0).toFixed(1)}
                   </span>

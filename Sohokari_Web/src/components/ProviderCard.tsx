@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { ProviderSummaryResponse } from "@/api/providers";
 import type { RecommendationResponse } from "@/api/ai";
 import { categoryLabel } from "@/lib/category";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { isVerified } from "@/lib/provider-status";
 import { useI18n } from "@/store/i18n";
 
 type CardProvider = ProviderSummaryResponse | RecommendationResponse;
@@ -21,9 +23,12 @@ export function ProviderCard({ provider }: { provider: CardProvider }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="truncate font-semibold text-slate-900">
-              {provider.name}
-            </h3>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h3 className="truncate font-semibold text-slate-900">
+                {provider.name}
+              </h3>
+              {isVerified(provider) && <VerifiedBadge label={t("provider.verified")} />}
+            </div>
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                 provider.isAvailable

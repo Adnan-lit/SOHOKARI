@@ -156,6 +156,7 @@ public class SmartMatchService {
                                                        Map<String, User> userMap) {
         RecommendationResponse res = new RecommendationResponse();
         res.setProviderId(p.getId());
+        res.setVerified(p.getVerificationStatus() == com.adnan.sohokari_backend.model.VerificationStatus.APPROVED);
         res.setServiceCategory(p.getServiceCategory());
         res.setSkills(p.getSkills());
         res.setHourlyRate(p.getHourlyRate());

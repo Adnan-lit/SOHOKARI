@@ -94,6 +94,7 @@ export interface components {
             customerId?: string;
             customerName?: string;
             providerId?: string;
+            providerUserId?: string;
             providerName?: string;
             providerPhoto?: string;
             serviceCategory?: string;
@@ -144,6 +145,7 @@ export interface components {
             tradeLicenseVerified?: boolean;
             tradeLicenseImage?: string;
             verificationStatus?: components["schemas"]["VerificationStatus"];
+            verificationNote?: string | null;
             badges?: string[];
             memberSince?: string;
             acceptedPaymentMethods?: components["schemas"]["PaymentMethod"][];
@@ -162,6 +164,7 @@ export interface components {
             reputationScore?: number;
             totalCompletedBookings?: number;
             isAvailable?: boolean;
+            verified?: boolean;
             badges?: string[];
             serviceArea?: string;
             distanceKm?: number;
@@ -231,6 +234,7 @@ export interface components {
             averageRating?: number;
             reputationScore?: number;
             isAvailable?: boolean;
+            verified?: boolean;
             badges?: string[];
             distanceKm?: number;
             recommendationScore?: number;

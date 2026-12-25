@@ -8,11 +8,14 @@ import com.adnan.sohokari_backend.model.Booking;
 import com.adnan.sohokari_backend.model.BookingStatus;
 import com.adnan.sohokari_backend.repository.BookingRepository;
 import com.adnan.sohokari_backend.repository.ProviderRepository;
+import com.adnan.sohokari_backend.util.DhakaTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -23,6 +26,7 @@ public class SchedulingService {
 
     private final BookingRepository  bookingRepository;
     private final ProviderRepository providerRepository;
+    private final Clock              clock;
 
     private static final List<LocalTime> WORK_SLOTS = List.of(
             LocalTime.of(8,  0),
@@ -39,6 +43,11 @@ public class SchedulingService {
         providerRepository.findById(providerId)
                 .orElseThrow(() -> new BadRequestException("Provider not found"));
 
+        // Bookings are in Dhaka time, and booking creation refuses a time before Dhaka's now, so "today" and
+        // "now" here are Dhaka's as well, whatever zone the server runs in (Render runs in UTC).
+        LocalDateTime now   = DhakaTime.now(clock);
+        LocalDate     today = now.toLocalDate();
+
         // Get upcoming bookings for this provider (next 7 days)
         List<Booking> upcoming = bookingRepository
                 .findByProviderIdOrderByCreatedAtDesc(
@@ -48,7 +57,7 @@ public class SchedulingService {
                 .filter(b -> b.getStatus() != BookingStatus.CANCELLED
                         && b.getStatus() != BookingStatus.REJECTED)
                 .filter(b -> b.getScheduledDate() != null
-                        && !b.getScheduledDate().isBefore(LocalDate.now()))
+                        && !b.getScheduledDate().isBefore(today))
                 .collect(Collectors.toList());
 
         // Build busy map: date → busy times
@@ -61,15 +70,13 @@ public class SchedulingService {
         List<TimeSlot> suggested = new ArrayList<>();
         List<TimeSlot> busy      = new ArrayList<>();
 
-        LocalDate today = LocalDate.now();
-
         for (int day = 0; day < 7; day++) {
             LocalDate date      = today.plusDays(day);
             Set<LocalTime> taken = busyMap.getOrDefault(date, new HashSet<>());
 
             for (LocalTime time : WORK_SLOTS) {
                 // Skip past times for today
-                if (day == 0 && !time.isAfter(LocalTime.now())) continue;
+                if (day == 0 && !time.isAfter(now.toLocalTime())) continue;
 
                 if (taken.contains(time)) {
                     TimeSlot slot = new TimeSlot();
